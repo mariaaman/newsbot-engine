@@ -2,7 +2,7 @@ name: enable-niche
 # Enable ONE niche, end to end, from the dashboard toggle (or by hand).
 # v3 DEFAULT: SEPARATE brain. The toggle flips niches.yaml `enabled: true`
 # and dispatches this workflow. It creates a NEW private brain repo
-# OWNER/newsbot-brain-<id> with GH_REPO_CREATE_TOKEN (classic PAT, scope
+# OWNER/byteloom-brain-<id> with GH_REPO_CREATE_TOKEN (classic PAT, scope
 # `repo`) — POST /user/repos (or /orgs/<org>/repos with --org) — seeds it
 # from brain-template/niches/<id>/, then setup_check creates the Pages
 # project if missing, dry-run, real run, Hugo build, wrangler deploy to

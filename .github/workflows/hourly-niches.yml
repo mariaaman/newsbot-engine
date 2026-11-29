@@ -1,7 +1,7 @@
 name: hourly-niches
 # 12 niches, one matrix job per ENABLED niche — each niche has its OWN brain repo.
 # Each job checks out THAT niche's brain repo (niches.yaml brain_repo,
-# OWNER/newsbot-brain-<id>) with GH_REPO_CREATE_TOKEN and runs:
+# OWNER/byteloom-brain-<id>) with GH_REPO_CREATE_TOKEN and runs:
 #   python -m newsbot run --brain brain --niche <id>
 # then builds and deploys THAT niche's site (pages_project from niches.yaml).
 # A disabled niche gets no job at all. A niche that was enabled but never

@@ -9,9 +9,9 @@ Usage:
 Default (--auto, no --shared):
   1. Requires GH_REPO_CREATE_TOKEN (classic PAT, scope `repo`).
      Missing -> FAIL exit 3, naming the secret. No fake success.
-  2. Checks if OWNER/newsbot-brain-<id> exists (GET /repos/<owner>/<repo>).
+  2. Checks if OWNER/byteloom-brain-<id> exists (GET /repos/<owner>/<repo>).
   3. If missing, creates it PRIVATE:
-     - user account: POST /user/repos  {"name": "newsbot-brain-<id>", "private": true}
+     - user account: POST /user/repos  {"name": "byteloom-brain-<id>", "private": true}
      - org account:  POST /orgs/<org>/repos (use --org)
   4. Clones the new repo to --brain-dir (default ./brain-<id>), seeds it from
      brain-template/niches/<id>/ via seed_niche_brain.py --mode separate,
@@ -36,7 +36,7 @@ def gh_api(token, method, url, payload=None):
     req = urllib.request.Request(url, method=method,
         data=json.dumps(payload).encode() if payload is not None else None,
         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-                 "Content-Type": "application/json", "User-Agent": "newsbot-setup-niche"})
+                 "Content-Type": "application/json", "User-Agent": "byteloom-setup-niche"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.status, json.loads(r.read() or b"{}")
@@ -68,7 +68,7 @@ def main(argv=None) -> int:
     repo_full = brain_repo_for(n, registry) if mode == "separate" else registry.get("shared_brain_repo", "")
     # owner override: rebuild repo name with the given owner
     if mode == "separate" and a.owner:
-        repo_full = f"{owner}/newsbot-brain-{a.niche}"
+        repo_full = f"{owner}/byteloom-brain-{a.niche}"
     project = n["pages_project"]
     print(f"niche={a.niche} enabled={n['enabled']} launch_week={n['launch_week']}")
     print(f"brain_mode={mode} brain_repo={repo_full} pages_project={project} base_url=https://{project}.pages.dev (auto, custom domain optional)")

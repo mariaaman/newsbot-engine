@@ -104,11 +104,11 @@ def registry_owner(registry):
 
 
 def brain_repo_for(niche, registry=None):
-    """Separate-brain repo for a niche: OWNER/newsbot-brain-<id>."""
+    """Separate-brain repo for a niche: OWNER/byteloom-brain-<id>."""
     if niche.get("brain_repo"):
         return str(niche["brain_repo"])
     owner = registry_owner(registry) or "OWNER"
-    return f"{owner}/newsbot-brain-{niche['id']}"
+    return f"{owner}/byteloom-brain-{niche['id']}"
 
 
 def brain_dir(brain_root, niche_id):

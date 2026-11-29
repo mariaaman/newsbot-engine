@@ -37,7 +37,7 @@ git add -A && git commit -m "newsbot: 12-niche overlay (niches registry + fixes)
 ## Enable করলে কী automatic হবে (v2 — শুধু enable-ই কাজ)
 1. Admin toggle চাপো (dashboard `niches.js`) — এটা `niches.yaml`-এ `enabled: true` করে commit করে আর **`enable-niche.yml` dispatch করে**।
 2. `enable-niche.yml` যা করে (সব আগের সিস্টেমেরই মেকানিজম):
-   - `scripts/setup_niche.py --auto` — `GH_REPO_CREATE_TOKEN` দিয়ে নতুন private repo `OWNER/newsbot-brain-<id>` বানায় (POST /user/repos, `--org` দিলে /orgs/<org>/repos), তারপর `seed_niche_brain.py --mode separate` দিয়ে seed করে। টোকেন না থাকলে exit 3 FAIL।
+   - `scripts/setup_niche.py --auto` — `GH_REPO_CREATE_TOKEN` দিয়ে নতুন private repo `OWNER/byteloom-brain-<id>` বানায় (POST /user/repos, `--org` দিলে /orgs/<org>/repos), তারপর `seed_niche_brain.py --mode separate` দিয়ে seed করে। টোকেন না থাকলে exit 3 FAIL।
    - `scripts/setup_check.py` — Pages project না থাকলে **বানিয়ে দেয়** (`check_cloudflare()`, POST /pages/projects)। `deploy_sites.py`-ও প্রথম deploy-এ project বানায়। তাই Pages project হাতে বানাতে হয় না।
    - dry-run → আসল run → Hugo build → Cloudflare deploy → `https://<pages_project>.pages.dev`-এ সাইট লাইভ → mark-deployed (শুধু deploy success হলে)।
 3. এরপর hourly-niches প্রতি ঘণ্টায় ওই নিশ চালায়। Disabled নিশের job চলে না।

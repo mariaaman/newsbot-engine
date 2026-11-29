@@ -91,7 +91,7 @@ export async function setNicheEnabled(env, nicheId, enabled) {
   const sha = await putEngineFile(env, PATH, text, f.sha,
     `dashboard: ${enabled ? "enable" : "disable"} niche ${nicheId}`);
   // Enabling is the ONLY action: dispatch enable-niche.yml, which creates
-  // the niche's OWN brain repo OWNER/newsbot-brain-<id> (GH_REPO_CREATE_TOKEN),
+  // the niche's OWN brain repo OWNER/byteloom-brain-<id> (GH_REPO_CREATE_TOKEN),
   // seeds it, creates the Pages project if missing (setup_check.py /
   // deploy_sites.py) and deploys to <project>.pages.dev.
   // Disabling needs no workflow — hourly-niches simply gives it no job.

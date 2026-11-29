@@ -134,7 +134,7 @@ def main(argv=None) -> int:
     ap.add_argument("--niche", required=True)
     ap.add_argument("--brain", default="brain", help="brain checkout dir: shared root (shared mode) or new repo root (separate mode)")
     ap.add_argument("--mode", default="shared", choices=["shared", "separate"], help="shared = dest niches/<id>/ ; separate = dest is the repo root itself")
-    ap.add_argument("--target-repo", default=None, help="separate mode: OWNER/newsbot-brain-<id> (for logging only; creation is done by setup_niche.py)")
+    ap.add_argument("--target-repo", default=None, help="separate mode: OWNER/byteloom-brain-<id> (for logging only; creation is done by setup_niche.py)")
     ap.add_argument("--template", default=None, help="engine brain-template dir")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)

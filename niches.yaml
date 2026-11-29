@@ -1,6 +1,6 @@
 # NewsBot niche registry — 1 niche = 1 multilingual Hugo site = 1 Cloudflare Pages project.
 # brain_mode: separate (DEFAULT, v3). Every niche gets its OWN private brain repo:
-#   OWNER/newsbot-brain-<id>   (OWNER: replace once, in the `owner:` line below)
+#   OWNER/byteloom-brain-<id>   (OWNER: replace once, in the `owner:` line below)
 # Enable creates that repo automatically (POST /user/repos or /orgs/<org>/repos)
 # with GH_REPO_CREATE_TOKEN (classic PAT, scope `repo`). See TOKEN-GUIDE-BN.md.
 # That SAME token is then used for hourly brain commits on the new repo
@@ -26,11 +26,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-tech-gadgets
-  brain_repo: OWNER/newsbot-brain-tech-gadgets
+  pages_project: byteloom-tech-gadgets
+  brain_repo: OWNER/byteloom-brain-tech-gadgets
   brain_subdir: niches/tech-gadgets
   status: ready
-  base_url: https://newsbot-tech-gadgets.pages.dev
+  base_url: https://byteloom-tech-gadgets.pages.dev
 - id: ai-tools-remote-work
   name_en: AI Tools & Remote Work
   name_bn: এআই টুলস ও রিমোট ওয়ার্ক
@@ -44,11 +44,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-ai-tools-remote-work
-  brain_repo: OWNER/newsbot-brain-ai-tools-remote-work
+  pages_project: byteloom-ai-tools-remote-work
+  brain_repo: OWNER/byteloom-brain-ai-tools-remote-work
   brain_subdir: niches/ai-tools-remote-work
   status: ready_disabled
-  base_url: https://newsbot-ai-tools-remote-work.pages.dev
+  base_url: https://byteloom-ai-tools-remote-work.pages.dev
 - id: jobs-education-bd
   name_en: Jobs & Education (Bangladesh)
   name_bn: চাকরি ও শিক্ষা (বাংলাদেশ)
@@ -59,11 +59,11 @@ niches:
   - en
   primary_lang: bn
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-jobs-education-bd
-  brain_repo: OWNER/newsbot-brain-jobs-education-bd
+  pages_project: byteloom-jobs-education-bd
+  brain_repo: OWNER/byteloom-brain-jobs-education-bd
   brain_subdir: niches/jobs-education-bd
   status: ready_disabled
-  base_url: https://newsbot-jobs-education-bd.pages.dev
+  base_url: https://byteloom-jobs-education-bd.pages.dev
 - id: finance-money
   name_en: Finance & Money
   name_bn: ফাইন্যান্স ও টাকা
@@ -77,11 +77,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-finance-money
-  brain_repo: OWNER/newsbot-brain-finance-money
+  pages_project: byteloom-finance-money
+  brain_repo: OWNER/byteloom-brain-finance-money
   brain_subdir: niches/finance-money
   status: ready_disabled
-  base_url: https://newsbot-finance-money.pages.dev
+  base_url: https://byteloom-finance-money.pages.dev
 - id: travel-visa
   name_en: Travel & Visa
   name_bn: ভ্রমণ ও ভিসা
@@ -95,11 +95,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-travel-visa
-  brain_repo: OWNER/newsbot-brain-travel-visa
+  pages_project: byteloom-travel-visa
+  brain_repo: OWNER/byteloom-brain-travel-visa
   brain_subdir: niches/travel-visa
   status: ready_disabled
-  base_url: https://newsbot-travel-visa.pages.dev
+  base_url: https://byteloom-travel-visa.pages.dev
 - id: health-fitness-wellness
   name_en: Health & Fitness (Wellness)
   name_bn: স্বাস্থ্য ও ফিটনেস
@@ -113,11 +113,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-health-fitness-wellness
-  brain_repo: OWNER/newsbot-brain-health-fitness-wellness
+  pages_project: byteloom-health-fitness-wellness
+  brain_repo: OWNER/byteloom-brain-health-fitness-wellness
   brain_subdir: niches/health-fitness-wellness
   status: ready_disabled
-  base_url: https://newsbot-health-fitness-wellness.pages.dev
+  base_url: https://byteloom-health-fitness-wellness.pages.dev
 - id: auto-bike-ev
   name_en: Auto, Bike & EV
   name_bn: অটো, বাইক ও ইভি
@@ -128,11 +128,11 @@ niches:
   - en
   primary_lang: bn
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-auto-bike-ev
-  brain_repo: OWNER/newsbot-brain-auto-bike-ev
+  pages_project: byteloom-auto-bike-ev
+  brain_repo: OWNER/byteloom-brain-auto-bike-ev
   brain_subdir: niches/auto-bike-ev
   status: ready_disabled
-  base_url: https://newsbot-auto-bike-ev.pages.dev
+  base_url: https://byteloom-auto-bike-ev.pages.dev
 - id: home-smart-diy
   name_en: Home, Smart Home & DIY
   name_bn: বাড়ি, স্মার্ট হোম ও DIY
@@ -146,11 +146,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-home-smart-diy
-  brain_repo: OWNER/newsbot-brain-home-smart-diy
+  pages_project: byteloom-home-smart-diy
+  brain_repo: OWNER/byteloom-brain-home-smart-diy
   brain_subdir: niches/home-smart-diy
   status: ready_disabled
-  base_url: https://newsbot-home-smart-diy.pages.dev
+  base_url: https://byteloom-home-smart-diy.pages.dev
 - id: food-recipes
   name_en: Food & Recipes
   name_bn: খাবার ও রেসিপি
@@ -164,11 +164,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-food-recipes
-  brain_repo: OWNER/newsbot-brain-food-recipes
+  pages_project: byteloom-food-recipes
+  brain_repo: OWNER/byteloom-brain-food-recipes
   brain_subdir: niches/food-recipes
   status: ready_disabled
-  base_url: https://newsbot-food-recipes.pages.dev
+  base_url: https://byteloom-food-recipes.pages.dev
 - id: gaming
   name_en: Gaming
   name_bn: গেমিং
@@ -182,11 +182,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-gaming
-  brain_repo: OWNER/newsbot-brain-gaming
+  pages_project: byteloom-gaming
+  brain_repo: OWNER/byteloom-brain-gaming
   brain_subdir: niches/gaming
   status: ready_disabled
-  base_url: https://newsbot-gaming.pages.dev
+  base_url: https://byteloom-gaming.pages.dev
 - id: pets
   name_en: Pets
   name_bn: পোষা প্রাণী
@@ -200,11 +200,11 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-pets
-  brain_repo: OWNER/newsbot-brain-pets
+  pages_project: byteloom-pets
+  brain_repo: OWNER/byteloom-brain-pets
   brain_subdir: niches/pets
   status: ready_disabled
-  base_url: https://newsbot-pets.pages.dev
+  base_url: https://byteloom-pets.pages.dev
 - id: sports-entertainment
   name_en: Sports & Entertainment
   name_bn: খেলা ও বিনোদন
@@ -218,8 +218,8 @@ niches:
   - bn
   primary_lang: en
   site_type: one_multilingual_hugo_site
-  pages_project: newsbot-sports-entertainment
-  brain_repo: OWNER/newsbot-brain-sports-entertainment
+  pages_project: byteloom-sports-entertainment
+  brain_repo: OWNER/byteloom-brain-sports-entertainment
   brain_subdir: niches/sports-entertainment
   status: ready_disabled
-  base_url: https://newsbot-sports-entertainment.pages.dev
+  base_url: https://byteloom-sports-entertainment.pages.dev
