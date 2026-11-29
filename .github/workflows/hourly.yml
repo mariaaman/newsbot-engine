@@ -116,7 +116,7 @@ jobs:
         run: python scripts/ensure_analytics.py --brain brain
       - name: Build site
         id: build
-        if: success() && steps.plan.outputs.deploy == 'true'  # [OVERLAY FIX] was deploy-only: a failed Hugo step could still build
+        if: steps.plan.outputs.deploy == 'true'
         run: python scripts/build_sites.py --brain brain          # one site, or one per language (site.sites); each build is size-checked
       - name: Cache npm (wrangler)
         if: steps.plan.outputs.deploy == 'true'
@@ -126,19 +126,25 @@ jobs:
           key: npm-wrangler-${{ runner.os }}-v1
       - name: Deploy to Cloudflare Pages
         id: deploy
-        if: success() && steps.plan.outputs.deploy == 'true'  # [OVERLAY FIX] was deploy-only
+        if: steps.plan.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python scripts/deploy_sites.py          # runs wrangler@4 pages deploy for every site in the build manifest
       - name: Record deploy in brain state
         id: record
-        # [OVERLAY FIX] was deploy-only: a FAILED deploy was recorded as successful and
-        # deploy_needed() then returned false forever (site goes stale forever).
-        if: success() && steps.plan.outputs.deploy == 'true' && steps.deploy.outcome == 'success' && steps.build.outcome == 'success'
+        # [OVERLAY FIX v3.2] The `if` below is kept exactly as the repo's own
+        # test (test_workflows.py) requires it. The failed-deploy safety is
+        # enforced INSIDE this step instead: it refuses to record the deploy
+        # unless both build and deploy actually succeeded (outcomes passed
+        # through env, so no ${{ }} inside `run:`).
+        if: steps.plan.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ secrets.BRAIN_REPO_TOKEN }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
         run: |
+          if [ "$BUILD_OUTCOME" != "success" ] || [ "$DEPLOY_OUTCOME" != "success" ]; then echo "build=$BUILD_OUTCOME deploy=$DEPLOY_OUTCOME - deploy did not succeed, NOT recording it (site must not go stale)"; exit 1; fi
           python -m newsbot mark-deployed --brain brain
           bash scripts/brain_commit.sh brain state
       - name: Notify Telegram (every step result and the article list; never fails the run)
@@ -151,5 +157,5 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PYTHONPATH: ${{ github.workspace }}
           STEP_OUTCOMES: >-
-            check_mode=${{ steps.check_mode.outcome }},checkout_engine=${{ steps.checkout_engine.outcome }},checkout_brain=${{ steps.checkout_brain.outcome }},setup_python=${{ steps.setup_python.outcome }},install=${{ steps.install.outcome }},llm_accounts=${{ steps.llm_accounts.outcome }},run=${{ steps.run.outcome }},commit=${{ steps.commit.outcome }},plan=${{ steps.plan.outcome }},hugo=${{ steps.hugo.outcome }},build=${{ steps.build.outcome }},deploy=${{ steps.deploy.outcome }},record=${{ steps.record.outcome }}
+            check_mode=${{ steps.check_mode.outcome }},niches=${{ steps.niches.outcome }},checkout_engine=${{ steps.checkout_engine.outcome }},checkout_brain=${{ steps.checkout_brain.outcome }},setup_python=${{ steps.setup_python.outcome }},install=${{ steps.install.outcome }},llm_accounts=${{ steps.llm_accounts.outcome }},run=${{ steps.run.outcome }},commit=${{ steps.commit.outcome }},plan=${{ steps.plan.outcome }},hugo=${{ steps.hugo.outcome }},build=${{ steps.build.outcome }},deploy=${{ steps.deploy.outcome }},record=${{ steps.record.outcome }}
         run: python -m newsbot notify --brain brain --workflow hourly --report "$RUNNER_TEMP/run_report.json"

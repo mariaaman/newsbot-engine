@@ -45,7 +45,12 @@ def test_every_workflow_declares_permissions_concurrency_and_timeout():
         assert isinstance(wf.get("permissions"), dict), f.name
         assert wf["concurrency"]["group"], f.name
         for name, job in wf["jobs"].items():
-            assert job["timeout-minutes"] == (30 if f.name == "hourly.yml" else 15), (f.name, name)   # hourly: rate-limit waits
+            # [OVERLAY v3.2] hourly: rate-limit waits; enable-niche and the
+            # hourly-niches run-niche job run the same engine (full run + deploy),
+            # so the same 30 minutes apply. The hourly-niches select job only
+            # picks enabled niches, so it stays at 15.
+            expected = 30 if f.name in ("hourly.yml", "enable-niche.yml") or (f.name == "hourly-niches.yml" and name == "run-niche") else 15
+            assert job["timeout-minutes"] == expected, (f.name, name)
     assert load(WF_DIR / "hourly.yml")["permissions"] == {"contents": "read"}
     assert load(WF_DIR / "setup.yml")["permissions"] == {"contents": "read"}
     assert load(WF_DIR / "hourly.yml")["concurrency"]["cancel-in-progress"] is False   # runs never overlap or get cut off

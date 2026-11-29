@@ -21,13 +21,18 @@ on:
         default: ""
 permissions:
   contents: read
+concurrency:
+  group: newsbot-hourly-niches
+  cancel-in-progress: false
 defaults:
   run:
     shell: bash
 jobs:
   select:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
+      niches: ${{ steps.pick.outputs.niches }}
       niches: ${{ steps.pick.outputs.niches }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4

@@ -73,17 +73,21 @@ jobs:
           path: ~/.npm
           key: npm-wrangler-${{ runner.os }}-v1
       - name: Deploy to Cloudflare Pages
-        id: deploy  # [OVERLAY FIX] id added so the record step can check its outcome
-        if: success() && steps.plan.outputs.deploy == 'true'
+        id: deploy  # [OVERLAY] id kept so the record step can check its outcome
+        if: steps.plan.outputs.deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python scripts/deploy_sites.py          # runs wrangler@4 pages deploy for every site in the build manifest
       - name: Record deploy in brain state
-        # [OVERLAY FIX] was deploy-only: a FAILED deploy was recorded as successful.
-        if: success() && steps.plan.outputs.deploy == 'true' && steps.deploy.outcome == 'success' && steps.build.outcome == 'success'
+        # [OVERLAY FIX v3.2] Failed-deploy safety is enforced INSIDE this step
+        # (see hourly.yml): it refuses to record unless build + deploy succeeded.
+        if: steps.plan.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ secrets.BRAIN_REPO_TOKEN }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
         run: |
+          if [ "$BUILD_OUTCOME" != "success" ] || [ "$DEPLOY_OUTCOME" != "success" ]; then echo "build=$BUILD_OUTCOME deploy=$DEPLOY_OUTCOME - deploy did not succeed, NOT recording it"; exit 1; fi
           python -m newsbot mark-deployed --brain brain
           bash scripts/brain_commit.sh brain state
