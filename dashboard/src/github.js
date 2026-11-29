@@ -90,7 +90,7 @@ export async function runs(env, limit = 20) {
   return (j.workflow_runs || []).map((r) => ({ id: r.id, name: r.name, event: r.event, status: r.status, conclusion: r.conclusion, created: r.created_at, started: r.run_started_at, updated: r.updated_at, url: r.html_url, title: (r.display_title || "").slice(0, 100) }));
 }
 
-export const WORKFLOWS = ["hourly", "deploy", "validate-config", "setup", "readiness", "llm-check"];
+export const WORKFLOWS = ["hourly", "deploy", "validate-config", "setup", "readiness", "llm-check", "hourly-niches", "enable-niche"];
 export async function dispatch(env, workflow, inputs) {
   if (!WORKFLOWS.includes(workflow)) throw new HttpError(400, "unknown workflow");
   const { engine, eb } = repos(env);

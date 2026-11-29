@@ -45,7 +45,7 @@ const go = async (hash) => { location.hash = hash; winListeners.hashchange(); aw
 const click = async (pred, text) => { const b = view.find((e) => e.tag === "button" && pred(e) && e.text().includes(text))[0]; assert.ok(b, "button: " + text); for (const fn of b.listeners.click || []) await fn({ target: b }); await tick(); };
 
 test("every screen renders without an error card", async () => {
-  for (const hash of ["#/", "#/rejected", "#/articles", "#/settings", "#/keys", "#/llm", "#/runs", "#/more", "#/rejecteditem/en/dead-actor", "#/rejecteditem/en/bad-gate", "#/article/en/live-one"]) {
+  for (const hash of ["#/", "#/rejected", "#/articles", "#/settings", "#/niches", "#/keys", "#/llm", "#/runs", "#/more", "#/rejecteditem/en/dead-actor", "#/rejecteditem/en/bad-gate", "#/article/en/live-one"]) {
     await go(hash);
     const text = view.text();
     assert.ok(!view.find((e) => e.className.includes("card bad") && e.text().includes("ত্রুটি")).length, `${hash}: ${text.slice(0, 200)}`);

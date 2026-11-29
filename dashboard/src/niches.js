@@ -4,8 +4,8 @@
 // for it. These functions talk to the engine repo directly via gh() from ghlib.js
 // (which returns {status, json} — not a Response) and b64utf8 for decoding.
 // Toggle flow: read engine niches.yaml -> flip one niche's `enabled:` line ->
-// commit to engine main -> dispatch validate-config. The next hourly-niches
-// run picks the niche up automatically; a disabled niche gets no matrix job.
+// commit to engine main -> dispatch enable-niche.yml (on enable). The next
+// hourly-niches run picks the niche up automatically; a disabled niche gets no matrix job.
 import { gh, b64utf8 } from "./ghlib.js";
 import { repos, dispatch } from "./github.js";
 import { HttpError, must } from "./util.js";
@@ -27,6 +27,14 @@ async function getEngineFile(env, path) {
   if (res.status !== 200) throw new HttpError(502, `GitHub answered ${res.status}`, { github: res.status });
   const j = res.json;
   return { text: b64utf8(j.content || ""), sha: j.sha, size: j.size };
+}
+
+export { getEngineFile };
+
+/** Host for a niche, derived from its base_url (never hardcoded): byteloom-<id>.pages.dev. */
+export function nicheHost(n) {
+  try { const h = new URL(n.base_url || "").hostname.toLowerCase(); if (/^[a-z0-9.-]+$/.test(h)) return h; } catch { /* fall through */ }
+  return `${(n.pages_project || `byteloom-${n.id}`).toLowerCase()}.pages.dev`;
 }
 
 async function putEngineFile(env, path, text, sha, message) {
@@ -63,7 +71,13 @@ export function setEnabledInText(text, nicheId, enabled) {
 export function parseNichesText(text) {
   const niches = [];
   let cur = null;
-  for (const line of String(text).split("\n")) {
+  const scalar = (line, key) => {
+    const m = new RegExp(`^\\s*${key}:\\s*(.+?)\\s*$`).exec(line);
+    if (!m) return null;
+    const v = m[1].trim();
+    return (v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")) ? v.slice(1, -1) : v;
+  };
+  for (const line of String(text || "").split("\n")) {
     const id = /^- id:\s*(\S+)/.exec(line);
     if (id) { cur = { id: id[1], enabled: false }; niches.push(cur); continue; }
     if (cur) {
@@ -71,6 +85,10 @@ export function parseNichesText(text) {
       if (en) cur.enabled = en[1] === "true";
       const wk = /^\s*launch_week:\s*(\d+)/.exec(line);
       if (wk) cur.launch_week = Number(wk[1]);
+      for (const k of ["name_en", "name_bn", "pages_project", "brain_repo", "base_url"]) {
+        const v = scalar(line, k);
+        if (v !== null) cur[k] = v;
+      }
     }
   }
   return niches;

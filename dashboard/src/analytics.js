@@ -4,6 +4,7 @@
 import * as gh from "./github.js";
 import { reader } from "./yamledit.js";
 import { HttpError, must } from "./util.js";
+import { getEngineFile, parseNichesText, nicheHost } from "./niches.js";
 
 const API = "https://api.cloudflare.com/client/v4";
 const HOST = /^[a-z0-9.-]+$/;
@@ -50,15 +51,16 @@ async function stats(env, f, m, vars, key) {
   return (((g.data || {}).viewer || {}).accounts || [])[0] || {};
 }
 
-export async function visitors(env, days = 7, f = (...a) => fetch(...a)) {
-  must([1, 7, 30].includes(days), 400, "days: 1, 7 or 30");
-  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { configured: false, why: "token" };
-  const file = await gh.getFile(env, "config/newsbot.yaml");
-  const hosts = hostsOf(file ? file.text : "");
+/** Shared GraphQL read for a {key: host} map (news languages, or niche ids).
+ *  1) preferred: find each host's Web Analytics tag (needs Account Settings: Read).
+ *  2) fallback: ask by host name (Account Analytics: Read only).
+ *  Returns per-key {key, host, visits, views, daily, pages}, plus missing keys
+ *  (hosts with no tag yet) and totals. Keys with no data are kept as zeroes
+ *  only when the site list was fetched; otherwise they are dropped, as before. */
+async function collectStats(env, f, hosts, days) {
   const acc = env.CF_ACCOUNT_ID;
   const until = new Date(), since = new Date(until.getTime() - days * 86400000);
   const range = { acc, since: since.toISOString(), until: until.toISOString() };
-  // 1) preferred: find each site's Web Analytics tag (needs Account Settings: Read). 2) fallback: ask by host name (Account Analytics: Read only).
   let a, keyOf = {}, shown, missing = [];
   let list = null;
   try { list = await cf(env, f, "GET", `/accounts/${acc}/rum/site_info/list?per_page=100`, undefined, "সাইটের তালিকা (Account Settings অনুমতি)"); } catch { list = null; }
@@ -68,18 +70,18 @@ export async function visitors(env, days = 7, f = (...a) => fetch(...a)) {
       const h = ((s.ruleset && s.ruleset.zone_name) || s.host || "").toLowerCase();
       if (h && s.site_tag) tagOfHost[h] = s.site_tag;
     }
-    for (const [lang, host] of Object.entries(hosts)) if (tagOfHost[host]) keyOf[tagOfHost[host]] = lang;
-    missing = Object.entries(hosts).filter(([, h]) => !tagOfHost[h]).map(([l]) => l);
-    if (!Object.keys(keyOf).length) return { configured: true, days, sites: [], missing, total: { visits: 0, views: 0 } };
+    for (const [key, host] of Object.entries(hosts)) if (tagOfHost[host]) keyOf[tagOfHost[host]] = key;
+    missing = Object.entries(hosts).filter(([, h]) => !tagOfHost[h]).map(([k]) => k);
+    if (!Object.keys(keyOf).length) return { days, sites: [], missing, total: { visits: 0, views: 0 } };
     a = await stats(env, f, BY_TAG, { ...range, tags: Object.keys(keyOf) });
     shown = (r) => keyOf[r.dimensions.siteTag];
   } else {
-    for (const [lang, host] of Object.entries(hosts)) keyOf[host] = lang;
+    for (const [key, host] of Object.entries(hosts)) keyOf[host] = key;
     a = await stats(env, f, BY_HOST, { ...range, hosts: Object.values(hosts) });
     shown = (r) => keyOf[String(r.dimensions.requestHost || "").toLowerCase()];
   }
   const per = {};
-  for (const l of Object.keys(hosts)) per[l] = { lang: l, host: hosts[l], visits: 0, views: 0, daily: {}, pages: [] };
+  for (const k of Object.keys(hosts)) per[k] = { key: k, host: hosts[k], visits: 0, views: 0, daily: {}, pages: [] };
   for (const r of a.daily || []) {
     const s = per[shown(r)]; if (!s) continue;
     const v = (r.sum && r.sum.visits) || 0;
@@ -90,5 +92,42 @@ export async function visitors(env, days = 7, f = (...a) => fetch(...a)) {
     s.pages.push({ path: String(r.dimensions.requestPath || "/").slice(0, 120), views: r.count });
   }
   const sites = Object.values(per).filter((s) => s.views || s.visits || list).map((s) => ({ ...s, daily: Object.entries(s.daily).sort().map(([d, x]) => ({ d, ...x })) }));
-  return { configured: true, days, missing, sites, total: { visits: sites.reduce((n, s) => n + s.visits, 0), views: sites.reduce((n, s) => n + s.views, 0) } };
+  return { days, missing, sites, total: { visits: sites.reduce((n, s) => n + s.visits, 0), views: sites.reduce((n, s) => n + s.views, 0) } };
+}
+
+export async function visitors(env, days = 7, f = (...a) => fetch(...a)) {
+  must([1, 7, 30].includes(days), 400, "days: 1, 7 or 30");
+  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { configured: false, why: "token" };
+  const file = await gh.getFile(env, "config/newsbot.yaml");
+  const hosts = hostsOf(file ? file.text : "");
+  const r = await collectStats(env, f, hosts, days);
+  return { configured: true, days, missing: r.missing, sites: r.sites.map((s) => ({ lang: s.key, host: s.host, visits: s.visits, views: s.views, daily: s.daily, pages: s.pages })), total: r.total };
+}
+
+/** Per-niche visitors, same token and same tag-first/host-fallback logic as
+ *  visitors(). Hosts come from niches.yaml in the ENGINE repo (base_url),
+ *  never hardcoded — so a renamed project or a custom domain just works.
+ *  All 12 niches are listed (disabled ones show 0), so the screen can tell
+ *  "not enabled yet" from "enabled but no visits yet". */
+export async function nicheVisitors(env, days = 7, f = (...a) => fetch(...a)) {
+  must([1, 7, 30].includes(days), 400, "days: 1, 7 or 30");
+  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { configured: false, why: "token" };
+  const file = await getEngineFile(env, "niches.yaml");
+  if (!file) return { configured: true, days, niches: [], missing: [], total: { visits: 0, views: 0 }, why: "no-registry" };
+  const niches = parseNichesText(file.text);
+  const hosts = {};
+  for (const n of niches) hosts[n.id] = nicheHost(n);
+  const r = await collectStats(env, f, hosts, days);
+  const byKey = new Map(r.sites.map((s) => [s.key, s]));
+  const out = niches.map((n) => {
+    const s = byKey.get(n.id);
+    return {
+      id: n.id, name: n.name_en || n.id, name_bn: n.name_bn || "", host: hosts[n.id],
+      enabled: !!n.enabled, launch_week: n.launch_week ?? null,
+      base_url: n.base_url || `https://${hosts[n.id]}`, brain_repo: n.brain_repo || "",
+      visits: s ? s.visits : 0, views: s ? s.views : 0, daily: s ? s.daily : [], pages: s ? s.pages : [],
+      missing: r.missing.includes(n.id),
+    };
+  });
+  return { configured: true, days, missing: r.missing, niches: out, total: r.total };
 }

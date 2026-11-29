@@ -1,37 +1,27 @@
-# Dashboard patch — niche toggle (apply by hand, ~10 lines)
+# Dashboard — niche toggle (wired in, v3.3)
 
-`niches.yaml` engine repo-তে থাকে, brain-এ না — তাই `settings.js` এর `writeRaw()`
-(brain only, `RAW_OK = config/...|prompts/...`) দিয়ে এটা edit করা যাবে না।
-নতুন ফাইল `dashboard/src/niches.js` ইঞ্জিন repo-তে সরাসরি লেখে।
+This used to be a manual patch. It is done now — do not apply the old steps
+by hand; the code below is already in the overlay.
 
-## 1. `dashboard/src/index.js` — route যোগ করো
-`settings` import-এর পাশে:
-```js
-import { listNiches, setNicheEnabled } from "./niches.js";
-```
-routes-এ যোগ করো (POST /api/dispatch-এর কাছে):
-```js
-"GET /api/niches": async (env) => listNiches(env),
-"POST /api/niches/toggle": async (env, req, b) => setNicheEnabled(env, b.id, b.enabled),
-```
-`b.id` / `b.enabled` validate করা হয় `niches.js`-এ (id regex + boolean)।
+## What is wired
 
-## 2. `dashboard/src/github.js` — WORKFLOWS-এ যোগ করো
-```js
-export const WORKFLOWS = ["hourly", "deploy", "validate-config", "setup", "readiness", "llm-check", "hourly-niches", "enable-niche"];
-```
-না করলে dashboard থেকে `hourly-niches` dispatch করা যাবে না।
+- `dashboard/src/niches.js` — reads/writes engine `niches.yaml`, dispatches
+  `enable-niche` on enable. (Engine repo only — never the brain's `writeRaw()`.)
+- `dashboard/src/index.js` — routes `GET /api/niches`,
+  `POST /api/niches/toggle` (audit-logged), `GET /api/niches/visitors`.
+- `dashboard/src/github.js` — `WORKFLOWS` includes `hourly-niches` and
+  `enable-niche`, so the dashboard can dispatch them.
+- `dashboard/public/app.js` — "নিশ" tab (after Settings) with one card per
+  niche and an on/off button; the Visitors tab has a "নিশ সাইট" section
+  (same Cloudflare token, no new permission).
+- `dashboard/src/analytics.js` — `nicheVisitors()` derives each host from
+  `niches.yaml` `base_url` (never hardcoded).
 
-## 2b. Toggle-এ enable workflow dispatch (already in niches.js)
-`setNicheEnabled()` এখন enable করলে `dispatch(env, "enable-niche", { niche, mode: "auto" })`
-চালায় — তাই উপরের WORKFLOWS-এ `"enable-niche"` থাকতেই হবে, নাহলে dispatch 400 দেবে।
-Disable করলে কোনো workflow চলে না।
+## What NOT to do
 
-## 3. যা করো না
-- `RAW_OK`-এ `niches.yaml` যোগ করো না — সেটা brain-এর `config/` পথ ধরে ভুল repo-তে লিখত।
-- Toggle-এ validation ছাড়া `writeRaw` ব্যবহার করো না (audit-এর bypass বাগ)।
-- Toggle করলেই সাইট তৈরি হয় — enable-niche.yml নতুন brain repo বানায়
-  (GH_REPO_CREATE_TOKEN), seed করে, Pages project বানায় (setup_check.py /
-  deploy_sites.py) আর deploy করে। Shared fallback চাইলে setup_niche.py --shared দেখো।
-  যা এখনো হাতে লাগে: প্রথমবারের engine/brain token গুলো (FIRST_RUN ধাপ ২-৩),
-  custom domain / AdSense / affiliate — এগুলো কেনা/আবেদন, কোড নয়।
+- Do not add `niches.yaml` to `RAW_OK` in settings.js — that writes to the
+  brain repo, not the engine repo.
+- Do not use `writeRaw` for the toggle without validation (audit bypass bug).
+- Enabling a niche creates its own brain repo (`OWNER/byteloom-brain-<id>`,
+  `GH_REPO_CREATE_TOKEN`), seeds it, creates the Pages project and deploys.
+  Disabling stops hourly jobs; it does not delete the site or the repo.

@@ -13,7 +13,7 @@ const safeUrl = (u) => (/^https:\/\//.test(u || "") ? u : null);
 const NEWS = "config/newsbot.yaml", LLM = "config/llm.yaml";
 
 // ---------- navigation ----------
-const TABS = [["", "🏠", "হোম"], ["rejected", "🗄", "বাতিল"], ["articles", "📰", "আর্টিকেল"], ["settings", "⚙️", "সেটিংস"], ["keys", "🔑", "কী"], ["visitors", "👥", "ভিজিটর"], ["runs", "▶️", "রান"], ["more", "☰", "আরও"]];
+const TABS = [["", "🏠", "হোম"], ["rejected", "🗄", "বাতিল"], ["articles", "📰", "আর্টিকেল"], ["settings", "⚙️", "সেটিংস"], ["niches", "🧩", "নিশ"], ["keys", "🔑", "কী"], ["visitors", "👥", "ভিজিটর"], ["runs", "▶️", "রান"], ["more", "☰", "আরও"]];
 const tabEls = TABS.map(([id, icon, label]) => h("a", { href: "#/" + id, class: "tab" }, h("b", {}, icon), label));
 nav.replaceChildren(...tabEls);
 const setNav = (name) => tabEls.forEach((el, i) => { el.className = "tab" + (TABS[i][0] === name ? " on" : ""); });
@@ -372,6 +372,30 @@ async function settings() {
   return [h("h1", {}, "সেটিংস"), h("p", { class: "muted small" }, "বদলালে নিচে সংরক্ষণ-বার আসবে। মডেল, বাজেট, ভাষা ও কাঁচা ফাইলের বদল সঙ্গে সঙ্গে সংরক্ষিত হয়।"), langCard, groups, llmSection, rawSection, bar];
 }
 
+// ---------- niches (ByteLoom category sites) ----------
+async function niches() {
+  const d = await api("/api/niches");
+  const rows = (d.niches || []).map((n) => {
+    const toggle = h("button", { class: "btn small" + (n.enabled ? " danger" : " primary"), onclick: () => guard(toggle, async () => {
+      if (n.enabled && !confirm(`${n.name_en || n.id} বন্ধ করবেন? hourly রান আর চলবে না (সাইট ও brain repo মুছবে না)।`)) return;
+      const r = await api("/api/niches/toggle", { id: n.id, enabled: !n.enabled });
+      if (!n.enabled && r.enableWorkflow === "dispatched") toast(`✅ ${n.name_en || n.id} চালু হয়েছে। সাইট তৈরি হতে কয়েক মিনিট লাগবে — রান ট্যাবে দেখুন।`, "ok");
+      else if (!n.enabled) toast(`⚠️ টগল হয়েছে, কিন্তু enable workflow dispatch হয়নি: ${r.enableWorkflow}। Actions > enable-niche থেকে হাতে চালান।`, "bad");
+      else toast(`✅ ${n.name_en || n.id} বন্ধ হয়েছে।`, "ok");
+      await route();
+    }) }, n.enabled ? "বন্ধ করুন" : "চালু করুন");
+    return h("div", { class: "card" },
+      h("div", { class: "row between" }, h("strong", {}, n.name_en || n.id), n.enabled ? h("span", { class: "chip ok" }, "চালু") : h("span", { class: "chip" }, "বন্ধ")),
+      h("div", { class: "muted small" }, `${n.id} · সপ্তাহ ${n.launch_week || "—"}${n.name_bn ? ` · ${n.name_bn}` : ""}`),
+      safeUrl(n.base_url) ? h("a", { href: n.base_url, target: "_blank", rel: "noopener noreferrer" }, n.base_url) : null,
+      n.brain_repo ? h("div", { class: "muted small mono" }, n.brain_repo) : null,
+      h("div", { class: "row" }, toggle));
+  });
+  return [h("h1", {}, "নিশ সাইট"),
+    h("p", { class: "muted small" }, "চালু করলে নতুন brain repo তৈরি হয়ে সাইট ডিপ্লয় হবে (কয়েক মিনিট লাগে)। বন্ধ করলে hourly রান আর চলবে না, কিন্তু সাইট ও brain repo মুছবে না।"),
+    rows.length ? rows : h("div", { class: "card muted" }, "কোনো নিশ পাওয়া যায়নি।")];
+}
+
 // ---------- keys ----------
 async function keys() {
   const d = await api("/api/keys");
@@ -584,6 +608,30 @@ async function visitors([days]) {
       s.pages.length ? h("div", { class: "small" }, h("strong", {}, "জনপ্রিয় পেজ"), s.pages.map((p) => h("div", { class: "muted" }, `${num(p.views)} — ${p.path}`))) : null));
   }
   if (!o.sites.length && !o.missing.length) out.push(h("p", { class: "muted" }, "এখনো কোনো ডেটা নেই।"));
+  // ---- নিশ সাইটের ভিজিটর (একই Cloudflare টোকেন, নতুন কিছু লাগে না) ----
+  let nv = null;
+  try { nv = await api("/api/niches/visitors?days=" + d); } catch (e) { nv = null; }
+  if (nv && nv.configured) {
+    out.push(h("div", { class: "card" }, h("h2", {}, "নিশ সাইট"), h("p", {}, `${num(nv.total.visits)} ভিজিট · ${num(nv.total.views)} পেজভিউ`),
+      h("p", { class: "muted small" }, "Cloudflare Web Analytics (কুকি ছাড়া)। প্রথম ভিজিটের কয়েক মিনিট পর ডেটা আসে।")));
+    for (const n of nv.niches) {
+      const max = Math.max(1, ...n.daily.map((x) => x.views));
+      out.push(h("div", { class: "card" },
+        h("div", { class: "row between" }, h("h2", {}, `${n.name} · ${n.host}`), n.enabled ? h("span", { class: "chip ok" }, "চালু") : h("span", { class: "chip" }, "বন্ধ")),
+        h("p", {}, `${num(n.visits)} ভিজিট · ${num(n.views)} পেজভিউ`),
+        safeUrl(n.base_url) ? h("a", { href: n.base_url, target: "_blank", rel: "noopener noreferrer" }, n.base_url) : null,
+        !n.enabled ? h("p", { class: "muted small" }, "এখনো চালু হয়নি — নিশ ট্যাব থেকে চালু করুন।")
+          : n.missing ? h("p", { class: "muted small" }, "কাউন্টার এখনো চালু হয়নি (পরের ডিপ্লয়ে চালু হবে)।")
+          : !n.views && !n.visits ? h("p", { class: "muted small" }, "এখনো কোনো ভিজিট নেই।") : null,
+        h("div", { class: "muted small" }, n.daily.map((x) => h("div", {}, `${x.d.slice(5)} `, h("span", { style: `display:inline-block;height:8px;background:var(--accent,#0f766e);width:${Math.max(2, Math.round((x.views / max) * 160))}px` }), ` ${num(x.views)}`))),
+        n.pages.length ? h("div", { class: "small" }, h("strong", {}, "জনপ্রিয় পেজ"), n.pages.map((p) => h("div", { class: "muted" }, `${num(p.views)} — ${p.path}`))) : null));
+    }
+    if (!nv.niches.length) out.push(h("p", { class: "muted" }, "niches.yaml-এ কোনো নিশ পাওয়া যায়নি।"));
+  } else if (nv) {
+    out.push(h("div", { class: "card" }, h("p", { class: "muted" }, "নিশের ভিজিটর দেখতে নিউজ সাইটের মতোই Cloudflare টোকেন লাগে।")));
+  } else {
+    out.push(h("div", { class: "card" }, h("p", { class: "muted" }, "নিশের ভিজিটর পড়া যায়নি। আবার চেষ্টা করুন।")));
+  }
   return out;
 }
 
@@ -625,6 +673,6 @@ async function more() {
       au.items.length ? au.items.slice(0, 40).map((x) => h("div", { class: "list-line" }, h("strong", {}, x.action), x.detail ? ` — ${x.detail}` : "", h("div", { class: "muted small" }, `${fmtTime(x.t)} · ${x.ip}`))) : h("p", { class: "muted" }, "কিছু নেই।"))];
 }
 
-const SCREENS = { "": home, rejected, articles, settings, keys, llm, visitors, runs, more, rejecteditem: rejectedItem, article: articleScreen };
+const SCREENS = { "": home, rejected, articles, settings, niches, keys, llm, visitors, runs, more, rejecteditem: rejectedItem, article: articleScreen };
 window.addEventListener("hashchange", () => route());
 route();
