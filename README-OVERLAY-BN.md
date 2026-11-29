@@ -53,3 +53,8 @@ python -m newsbot niches            # enabled নিশের list (এখন �
 python -m newsbot run --mode dry-run --brain brain --niche tech-gadgets
 python scripts/setup_niche.py --niche tech-gadgets --auto --dry-run   # separate-brain plan দেখো (টোকেন ছাড়া FAIL); --shared --dry-run দিলে shared plan দেখো
 ```
+
+## কোয়ালিটি v3.4 — সাপ্তাহিক রিপোর্ট + evergreen চেক
+- `scripts/weekly_quality.py` + `.github/workflows/weekly-quality.yml` (প্রতি রবিবার 06:00 UTC, শুধু রিপোর্ট — কিছু ছাপে না): ৫টা আর্টিকেল নমুনা + গত ৭ দিনের reject কারণ, `brain/state/quality-report.md`-এ জমা হয়।
+- `scripts/evergreen_check.py`: ৩০ দিনের পুরনো, দামের কথা আছে এমন আর্টিকেল flag করে (মানুষ যাচাই করবে)।
+- বিস্তারিত বাংলায়: `QUALITY-BN.md`। নিউজ brain-এর config প্যাচ আলাদা ফোল্ডারে: `news-brain-quality-patch/` (শুধু embedding 0.74 → 0.78)।
