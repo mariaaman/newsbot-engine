@@ -19,14 +19,33 @@ def _atomic_write(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
+# [OVERLAY FIX] load_stories: was json.loads(line) + Story.from_dict with no try —
+# one corrupt line killed the whole run. Now per-line try/except (same pattern
+# load_cooldowns() already uses), plus timestamp validation so a story with an
+# unparseable first_seen/last_updated/last_news cannot crash gate.py/stories.py.
 def load_stories(state_dir: str | Path) -> dict[str, Story]:
+    import logging as _logging
+    _log = _logging.getLogger("newsbot.state")
     path = Path(state_dir) / "stories.jsonl"
     out: dict[str, Story] = {}
+    skipped = 0
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
+            if not line.strip():
+                continue
+            try:
                 st = Story.from_dict(json.loads(line))
+                if not getattr(st, "story_id", ""):
+                    raise ValueError("missing story_id")
+                for _ts in (st.first_seen, st.last_updated, st.last_news):
+                    if _ts and parse_ts(_ts) is None:
+                        raise ValueError("unparseable timestamp")
                 out[st.story_id] = st
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                skipped += 1
+                _log.warning("load_stories: skipped bad line: %s", type(e).__name__)
+    if skipped:
+        _log.warning("load_stories: skipped=%d", skipped)
     return out
 
 
@@ -84,7 +103,9 @@ def load_cooldowns(state_dir: str | Path) -> dict[str, datetime]:
     if not path.exists():
         return {}
     try:
-        return {k: parse_ts(v) for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
+        # [OVERLAY FIX] parse_ts() now returns None on bad input: drop those entries.
+        return {k: ts for k, v in json.loads(path.read_text(encoding="utf-8")).items()
+                if (ts := parse_ts(v)) is not None}
     except (ValueError, TypeError, AttributeError):
         return {}                          # a damaged file only means one extra fetch
 
@@ -107,14 +128,18 @@ def _version_counts_today(v: dict, day_start: datetime) -> bool:
     state = v.get("state", "published")         # missing state = published (M1-era data)
     if state in ("awaiting_review", "pending", "rejected"):    # cancelled (or old-style waiting) drafts never count
         return False
-    return bool(v.get("published_at")) and parse_ts(v["published_at"]) >= day_start
+    # [OVERLAY FIX] count on published_at alone (was: first_seen AND published_at —
+    # a story first_seen yesterday but published today never counted, so the
+    # 24/day cap could be exceeded). Guard parse_ts() returning None.
+    ts = parse_ts(v.get("published_at") or "")
+    return bool(ts) and ts >= day_start
 
 
 def new_today(stories: dict[str, Story], day_start: datetime) -> int:
+    # [OVERLAY FIX] published_at only; a missing/unparseable first_seen counts as 0.
     return sum(1 for s in stories.values()
-               if parse_ts(s.first_seen) >= day_start
-               and any(_version_counts_today(v, day_start) for v in s.versions.values()))
+               if any(_version_counts_today(v, day_start) for v in s.versions.values()))
 
 
 def updates_today(story: Story, day_start: datetime) -> int:
-    return sum(1 for u in story.updates if parse_ts(u) >= day_start)
+    return sum(1 for u in story.updates if (ts := parse_ts(u)) is not None and ts >= day_start)

@@ -1,0 +1,52 @@
+# sources.en.yaml — gaming (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — gaming
+  url: https://news.google.com/rss/search?q=gaming&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — esports
+  url: https://news.google.com/rss/search?q=esports&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: IGN
+  url: https://www.ign.com/rss/articles/news
+  tier: 2
+  lang: en
+  kind: rss
+- name: Gamespot
+  url: https://www.gamespot.com/feeds/news/
+  tier: 2
+  lang: en
+  kind: rss
+- name: Polygon
+  url: https://www.polygon.com/rss/index.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: Kotaku
+  url: https://kotaku.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: PC Gamer
+  url: https://www.pcgamer.com/rss/
+  tier: 2
+  lang: en
+  kind: rss
+- name: Eurogamer
+  url: https://www.eurogamer.net/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: BBC Technology (gaming)
+  url: https://feeds.bbci.co.uk/news/technology/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: The Verge Gaming
+  url: https://www.theverge.com/rss/gaming/index.xml
+  tier: 2
+  lang: en
+  kind: rss

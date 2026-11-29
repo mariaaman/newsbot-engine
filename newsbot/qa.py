@@ -120,9 +120,10 @@ def fact_vocab(fs: FactSheet) -> tuple[set[str], set[str], set[str]]:
         nums |= numbers_in(s["name"])                          # "France 24", "Channel 4": a name, not a figure
         try:                                      # only year, month, day from the publish date (not clock digits)
             d = parse_ts(s["published_at"])
-            nums |= {str(d.year), str(d.month), str(d.day)}
-            conf |= {str(d.year), str(d.month), str(d.day)}
-        except (ValueError, KeyError):
+            if d is not None:  # [OVERLAY FIX] parse_ts() returns None on bad input now
+                nums |= {str(d.year), str(d.month), str(d.day)}
+                conf |= {str(d.year), str(d.month), str(d.day)}
+        except (ValueError, KeyError, AttributeError):
             pass
     return nums, vocab, conf
 
@@ -461,6 +462,14 @@ def run_gates(a: dict, fs: FactSheet, lang: str, cfg, *, recent: list | None = N
                 r.review.append("qa_check_unavailable")
             except LLMError:
                 r.review.append("qa_check_failed")
+    # [OVERLAY FIX] qa_check_not_run / qa_check_unavailable / qa_check_failed were
+    # only "review" entries, so with publish.on_review=publish they still went live
+    # — exactly when the LLM was down or out of budget. A missing/failed final
+    # LLM pass is now a HARD failure. (Belt and braces: the niche configs also
+    # set publish.on_review=reject, so route() rejects these too.)
+    if not r.failures and any(x in r.review for x in
+                              ("qa_check_not_run", "qa_check_unavailable", "qa_check_failed")):
+        fail("qa_check_missing")
     return r
 
 

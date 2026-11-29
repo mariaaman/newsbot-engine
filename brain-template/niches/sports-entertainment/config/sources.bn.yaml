@@ -1,0 +1,7 @@
+# sources.bn.yaml — sports-entertainment (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Prothom Alo Sports
+  url: https://www.prothomalo.com/sports/feed
+  tier: 2
+  lang: bn
+  kind: rss

@@ -1,0 +1,225 @@
+# NewsBot niche registry — 1 niche = 1 multilingual Hugo site = 1 Cloudflare Pages project.
+# brain_mode: separate (DEFAULT, v3). Every niche gets its OWN private brain repo:
+#   OWNER/newsbot-brain-<id>   (OWNER: replace once, in the `owner:` line below)
+# Enable creates that repo automatically (POST /user/repos or /orgs/<org>/repos)
+# with GH_REPO_CREATE_TOKEN (classic PAT, scope `repo`). See TOKEN-GUIDE-BN.md.
+# That SAME token is then used for hourly brain commits on the new repo
+# (Contents read/write) — one token, documented trade-off in TOKEN-GUIDE-BN.md.
+# Fallback: brain_mode: shared — niches/<id>/ inside the existing shared brain
+# repo (vars.BRAIN_REPO). Use --shared / shared mode only if you do NOT want
+# separate repos. Pages projects ARE auto-created (setup_check.py + deploy_sites.py).
+# base_url defaults to https://<pages_project>.pages.dev — a custom domain is optional later.
+brain_mode: separate
+owner: OWNER
+shared_brain_repo: ${BRAIN_REPO}
+niches:
+- id: tech-gadgets
+  name_en: Tech & Gadgets
+  name_bn: টেক ও গ্যাজেট
+  launch_week: 1
+  enabled: true
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-tech-gadgets
+  brain_repo: OWNER/newsbot-brain-tech-gadgets
+  brain_subdir: niches/tech-gadgets
+  status: ready
+  base_url: https://newsbot-tech-gadgets.pages.dev
+- id: ai-tools-remote-work
+  name_en: AI Tools & Remote Work
+  name_bn: এআই টুলস ও রিমোট ওয়ার্ক
+  launch_week: 2
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-ai-tools-remote-work
+  brain_repo: OWNER/newsbot-brain-ai-tools-remote-work
+  brain_subdir: niches/ai-tools-remote-work
+  status: ready_disabled
+  base_url: https://newsbot-ai-tools-remote-work.pages.dev
+- id: jobs-education-bd
+  name_en: Jobs & Education (Bangladesh)
+  name_bn: চাকরি ও শিক্ষা (বাংলাদেশ)
+  launch_week: 3
+  enabled: false
+  languages:
+  - bn
+  - en
+  primary_lang: bn
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-jobs-education-bd
+  brain_repo: OWNER/newsbot-brain-jobs-education-bd
+  brain_subdir: niches/jobs-education-bd
+  status: ready_disabled
+  base_url: https://newsbot-jobs-education-bd.pages.dev
+- id: finance-money
+  name_en: Finance & Money
+  name_bn: ফাইন্যান্স ও টাকা
+  launch_week: 4
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-finance-money
+  brain_repo: OWNER/newsbot-brain-finance-money
+  brain_subdir: niches/finance-money
+  status: ready_disabled
+  base_url: https://newsbot-finance-money.pages.dev
+- id: travel-visa
+  name_en: Travel & Visa
+  name_bn: ভ্রমণ ও ভিসা
+  launch_week: 5
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-travel-visa
+  brain_repo: OWNER/newsbot-brain-travel-visa
+  brain_subdir: niches/travel-visa
+  status: ready_disabled
+  base_url: https://newsbot-travel-visa.pages.dev
+- id: health-fitness-wellness
+  name_en: Health & Fitness (Wellness)
+  name_bn: স্বাস্থ্য ও ফিটনেস
+  launch_week: 6
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-health-fitness-wellness
+  brain_repo: OWNER/newsbot-brain-health-fitness-wellness
+  brain_subdir: niches/health-fitness-wellness
+  status: ready_disabled
+  base_url: https://newsbot-health-fitness-wellness.pages.dev
+- id: auto-bike-ev
+  name_en: Auto, Bike & EV
+  name_bn: অটো, বাইক ও ইভি
+  launch_week: 7
+  enabled: false
+  languages:
+  - bn
+  - en
+  primary_lang: bn
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-auto-bike-ev
+  brain_repo: OWNER/newsbot-brain-auto-bike-ev
+  brain_subdir: niches/auto-bike-ev
+  status: ready_disabled
+  base_url: https://newsbot-auto-bike-ev.pages.dev
+- id: home-smart-diy
+  name_en: Home, Smart Home & DIY
+  name_bn: বাড়ি, স্মার্ট হোম ও DIY
+  launch_week: 8
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-home-smart-diy
+  brain_repo: OWNER/newsbot-brain-home-smart-diy
+  brain_subdir: niches/home-smart-diy
+  status: ready_disabled
+  base_url: https://newsbot-home-smart-diy.pages.dev
+- id: food-recipes
+  name_en: Food & Recipes
+  name_bn: খাবার ও রেসিপি
+  launch_week: 9
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-food-recipes
+  brain_repo: OWNER/newsbot-brain-food-recipes
+  brain_subdir: niches/food-recipes
+  status: ready_disabled
+  base_url: https://newsbot-food-recipes.pages.dev
+- id: gaming
+  name_en: Gaming
+  name_bn: গেমিং
+  launch_week: 10
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-gaming
+  brain_repo: OWNER/newsbot-brain-gaming
+  brain_subdir: niches/gaming
+  status: ready_disabled
+  base_url: https://newsbot-gaming.pages.dev
+- id: pets
+  name_en: Pets
+  name_bn: পোষা প্রাণী
+  launch_week: 11
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-pets
+  brain_repo: OWNER/newsbot-brain-pets
+  brain_subdir: niches/pets
+  status: ready_disabled
+  base_url: https://newsbot-pets.pages.dev
+- id: sports-entertainment
+  name_en: Sports & Entertainment
+  name_bn: খেলা ও বিনোদন
+  launch_week: 12
+  enabled: false
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  primary_lang: en
+  site_type: one_multilingual_hugo_site
+  pages_project: newsbot-sports-entertainment
+  brain_repo: OWNER/newsbot-brain-sports-entertainment
+  brain_subdir: niches/sports-entertainment
+  status: ready_disabled
+  base_url: https://newsbot-sports-entertainment.pages.dev

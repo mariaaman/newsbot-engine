@@ -1,0 +1,52 @@
+# sources.en.yaml — health-fitness-wellness (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — health
+  url: https://news.google.com/rss/search?q=health+fitness&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — wellness
+  url: https://news.google.com/rss/search?q=wellness&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: BBC Health
+  url: https://feeds.bbci.co.uk/news/health/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: WHO News
+  url: https://www.who.int/rss-feeds/news-english.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: Healthline
+  url: https://www.healthline.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Medical News Today
+  url: https://www.medicalnewstoday.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Harvard Health Blog
+  url: https://www.health.harvard.edu/blog/feed
+  tier: 1
+  lang: en
+  kind: rss
+- name: NHS News
+  url: https://www.nhs.uk/rss/
+  tier: 1
+  lang: en
+  kind: rss
+- name: WebMD
+  url: https://www.webmd.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Verywell Fit
+  url: https://www.verywellfit.com/rss
+  tier: 2
+  lang: en
+  kind: rss

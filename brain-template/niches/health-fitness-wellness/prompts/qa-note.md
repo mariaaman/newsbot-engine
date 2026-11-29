@@ -1,0 +1,1 @@
+QA note: qa_check_not_run / qa_check_unavailable / qa_check_failed = REJECT (patched newsbot/qa.py raises qa_check_missing). Low confidence (<1 confirmed fact) = reject. Affiliate: disclosure + rel="nofollow sponsored" on every affiliate link; never invent a price.

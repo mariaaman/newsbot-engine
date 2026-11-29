@@ -1,0 +1,52 @@
+# sources.en.yaml — food-recipes (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — food
+  url: https://news.google.com/rss/search?q=food+recipes&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — cooking
+  url: https://news.google.com/rss/search?q=cooking&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: BBC Good Food
+  url: https://www.bbcgoodfood.com/feed
+  tier: 2
+  lang: en
+  kind: rss
+- name: Serious Eats
+  url: https://www.seriouseats.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Bon Appétit
+  url: https://www.bonappetit.com/feed/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Allrecipes
+  url: https://www.allrecipes.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Kitchn
+  url: https://www.thekitchn.com/feed
+  tier: 2
+  lang: en
+  kind: rss
+- name: Food Network
+  url: https://www.foodnetwork.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Taste of Home
+  url: https://www.tasteofhome.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: BBC Food
+  url: https://www.bbc.co.uk/food/rss.xml
+  tier: 1
+  lang: en
+  kind: rss

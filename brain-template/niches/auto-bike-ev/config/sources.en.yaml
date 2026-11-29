@@ -1,0 +1,37 @@
+# sources.en.yaml — auto-bike-ev (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News BD — bike price
+  url: https://news.google.com/rss/search?q=bike+price+Bangladesh&hl=en-BD&gl=BD&ceid=BD:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — electric vehicles
+  url: https://news.google.com/rss/search?q=electric+vehicles&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Autocar India
+  url: https://www.autocarindia.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: BikeWale
+  url: https://www.bikewale.com/rss/news/
+  tier: 2
+  lang: en
+  kind: rss
+- name: CarDekho
+  url: https://www.cardekho.com/rss/news.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: BBC Technology (EV)
+  url: https://feeds.bbci.co.uk/news/technology/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: Top Gear
+  url: https://www.topgear.com/rss
+  tier: 2
+  lang: en
+  kind: rss

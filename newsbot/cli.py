@@ -24,8 +24,16 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="newsbot")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
+    # [OVERLAY] list enabled niches (used by the workflow "Select niches" step).
+    nich = sub.add_parser("niches", help="print enabled niche ids from niches.yaml (one per line)")
+    nich.add_argument("--brain", default=os.environ.get("NEWSBOT_BRAIN_DIR", "brain"))
+    nich.add_argument("--all", action="store_true", help="list all niches, not just enabled ones")
     run = sub.add_parser("run", help="run the hourly pipeline once")
     run.add_argument("--mode", choices=["auto", "dry-run"], default="dry-run")
+    # [OVERLAY] --niche: which niche this run is for (hourly-niches matrix passes it).
+    # Empty = legacy single-brain run (behaviour unchanged).
+    run.add_argument("--niche", default=os.environ.get("NEWSBOT_NICHE", ""),
+                     help="niche id from niches.yaml; disabled/unknown niche exits 0 doing nothing")
     run.add_argument("--brain", default=os.environ.get("NEWSBOT_BRAIN_DIR", "brain"))
     run.add_argument("--log-level", default="INFO")
     run.add_argument("--report", default=os.environ.get("NEWSBOT_REPORT"),
@@ -62,7 +70,7 @@ DRY_RUN_NOW = datetime(2026, 10, 13, 12, 0, tzinfo=timezone.utc)
 
 
 def run_pipeline(cfg: "Config", mode: str, brain: Path, now=None, embedder=None, llm=None,
-                 article_fetcher=None, feed_fetcher=None, report=None) -> dict:
+                 article_fetcher=None, feed_fetcher=None, report=None, niche: str = "") -> dict:
     """discover -> cluster -> score -> gate -> fetch -> extract -> verify (M3) -> write -> qa (M4). Later
     milestones add publish (commit/PR/deploy) and story-state updates. Dry-run reads fixtures, uses the mock LLM and never touches state."""
     from newsbot.cluster import cluster_items
@@ -77,6 +85,17 @@ def run_pipeline(cfg: "Config", mode: str, brain: Path, now=None, embedder=None,
     import time as _time
     run_started = _time.monotonic()
     log = logging.getLogger("newsbot.run")
+    # [OVERLAY] Niche gate: a disabled/unknown --niche exits 0 doing nothing (no LLM
+    # calls, no commit, no deploy). No --niche = legacy run; the registry is only logged.
+    from newsbot.niches import resolve_niche
+    _gate = resolve_niche(niche, brain=brain) if niche else None
+    if _gate is not None and _gate.get("skipped"):
+        log.info("run skipped niche=%s reason=%s", niche, _gate.get("reason"))
+        if report is not None:
+            report.add("run", "skip", f"niche {niche} skipped: {_gate.get('reason')}")
+        return {"mode": mode, "stories": 0, "decisions": [], "factsheets": {},
+                "articles": {}, "updates": {}, "report": report,
+                "NEW": 0, "UPDATE": 0, "SKIP": 0, "niche": niche, "niche_skipped": True}
     dry = mode == "dry-run"
     now = now or (DRY_RUN_NOW if dry else utcnow())     # dry-run lives on the fixtures' clock, or every sample story looks old
     effective = mode
@@ -326,11 +345,30 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
+def _niches_cmd(brain: Path, show_all: bool = False) -> int:
+    """[OVERLAY] Print niche ids, one per line. Exit 2 when the registry is invalid."""
+    from newsbot.niches import enabled_niches, load_registry, validate
+    try:
+        registry = load_registry(brain=brain)
+    except ValueError as e:
+        logging.getLogger("newsbot.cli").error("niches registry invalid: %s", e)
+        return 2
+    if registry is None:
+        print("legacy-single-niche")
+        return 0
+    validate(registry)
+    for n in (registry["niches"] if show_all else enabled_niches(registry)):
+        print(n["id"])
+    return 0
+
+
 def _main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     setup_logging(getattr(args, "log_level", "INFO"))
     log = logging.getLogger("newsbot.cli")
     brain = Path(args.brain)
+    if args.cmd == "niches":  # [OVERLAY] no config needed
+        return _niches_cmd(brain, getattr(args, "all", False))
     if args.cmd == "learning-report":
         from newsbot import learned
         print(learned.report(args.brain))
@@ -371,7 +409,8 @@ def _main(argv: list[str] | None = None) -> int:
         return 0
     try:
         with collect(report):
-            run_pipeline(cfg, args.mode, brain, report=report)
+            run_pipeline(cfg, args.mode, brain, report=report,
+                         niche=getattr(args, "niche", "") or "")  # [OVERLAY]
     except Exception as e:
         report.add("run", "error", f"{type(e).__name__} at {_where(e)}")
         raise

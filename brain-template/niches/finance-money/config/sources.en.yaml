@@ -1,0 +1,52 @@
+# sources.en.yaml — finance-money (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — personal finance
+  url: https://news.google.com/rss/search?q=personal+finance&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — stock market
+  url: https://news.google.com/rss/search?q=stock+market&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Reuters Business
+  url: https://www.reuters.com/rssFeed/businessNews
+  tier: 1
+  lang: en
+  kind: rss
+- name: Bloomberg (RSS via site)
+  url: https://www.bloomberg.com/feed/podcast/bloomberg-brief.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: BBC Business
+  url: https://feeds.bbci.co.uk/news/business/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: Investopedia
+  url: https://www.investopedia.com/feed
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Economist (finance)
+  url: https://www.economist.com/finance-and-economics/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: Financial Times (RSS)
+  url: https://www.ft.com/rss/home
+  tier: 1
+  lang: en
+  kind: rss
+- name: Moneycontrol
+  url: https://www.moneycontrol.com/rss/latestnews.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Daily Star Business
+  url: https://www.thedailystar.net/business/rss.xml
+  tier: 2
+  lang: en
+  kind: rss

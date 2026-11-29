@@ -1,0 +1,118 @@
+# config.yaml — finance-money — schema: brain-template/config/newsbot.yaml + newsbot/config.py
+# Safe defaults restored. Sensitive = compromise only (minors / sexual accusation / health claims).
+# on_sensitive=reject + on_review=reject: QA-failed or sensitive-flagged drafts are rejected, not published.
+# AdSense: keep ads.enabled=false until approval + ad code is filled in.
+site:
+  languages:
+  - en
+  - es
+  - fr
+  - hi
+  - bn
+  default: en
+  name: Finance & Money
+  base_url: https://newsbot-finance-money.pages.dev
+  bengali_font: false
+  ai_disclosure:
+    bn: এই নিবন্ধটি এআই-সহায়তায় তৈরি এবং আমাদের সম্পাদকীয় নীতি মেনে চলে।
+    en: This article is AI-assisted and follows our editorial policy.
+  categories:
+  - economy
+  - finance
+  - banking
+  - savings
+  - tax
+  - markets
+  - business
+  - world
+  - bangladesh
+  - technology
+  - education
+  - personal-finance
+  allowed_topics: []
+  blocked_topics:
+  - gossip
+  - celebrity-rumour
+  - adult
+  - gambling
+limits:
+  max_new_per_day: 24
+  max_updates_per_story_per_day: 3
+  min_hours_between_updates: 2
+  min_independent_sources: 3
+  min_update_fact_words: 5
+  insufficient_sources_cooldown_hours: 3
+publish:
+  on_failure: reject
+  on_sensitive: reject
+  on_review: reject
+scoring:
+  threshold: 0.6
+  breadth_norm: 6
+clustering:
+  embedding_threshold: 0.78
+research:
+  min_facts_to_write: 12
+qa:
+  min_words:
+    bn: 450
+    en: 500
+    es: 500
+    fr: 500
+    hi: 500
+  max_repair_attempts: 2
+  min_confirmed_facts: 1
+write:
+  own_source_chars: 1500
+  local_angle:
+    bn: বাংলাদেশের পাঠকের জন্য এর অর্থ কী, তা ব্যাখ্যা করো।
+    en: Give short background and an international view.
+sensitive:
+  keywords:
+    minors:
+    - child
+    - children
+    - minor
+    - minors
+    - juvenile*
+    - teenager*
+    - underage
+    - under-age
+    - schoolgirl*
+    - schoolboy*
+    - শিশু
+    - কিশোর
+    - নাবালক
+    - অপ্রাপ্তবয়স্ক
+    sexual_accusation:
+    - rape*
+    - sexual assault*
+    - sexual harassment*
+    - molest*
+    - abuse*
+    - ধর্ষণ
+    - যৌন হয়রানি
+    health_claims:
+    - cure
+    - treatment*
+    - diagnos*
+    - clinical
+    - symptom*
+    - vaccin*
+    - চিকিৎসা
+    - রোগ নিরাময়
+ads:
+  enabled: false
+  network: adsense
+  publisher_id: ''
+  consent_required: true
+  slots: {}
+  scripts: []
+  txt_lines: []
+notify:
+  telegram:
+    enabled: true
+    language: bn
+    report_idle_runs: true
+    include_summary: true
+    max_lines: 60

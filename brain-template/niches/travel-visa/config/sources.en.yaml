@@ -1,0 +1,52 @@
+# sources.en.yaml — travel-visa (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — travel
+  url: https://news.google.com/rss/search?q=travel&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — visa
+  url: https://news.google.com/rss/search?q=visa+rules&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: BBC Travel
+  url: https://feeds.bbci.co.uk/news/travel/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: Lonely Planet News
+  url: https://www.lonelyplanet.com/news/feed
+  tier: 2
+  lang: en
+  kind: rss
+- name: Skift
+  url: https://skift.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: Travel + Leisure
+  url: https://www.travelandleisure.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Condé Nast Traveler
+  url: https://www.cntraveler.com/feed/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Points Guy
+  url: https://thepointsguy.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: IATA News
+  url: https://www.iata.org/en/pressroom/press-releases/rss/
+  tier: 1
+  lang: en
+  kind: rss
+- name: Tripadvisor Travel News
+  url: https://www.tripadvisor.com/blog/feed/
+  tier: 2
+  lang: en
+  kind: rss

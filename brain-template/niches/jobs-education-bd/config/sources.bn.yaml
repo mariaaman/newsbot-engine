@@ -1,0 +1,27 @@
+# sources.bn.yaml — jobs-education-bd (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News BD — education bn
+  url: https://news.google.com/rss/search?q=%E0%A6%B6%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE&hl=bn&gl=BD&ceid=BD:bn
+  tier: 3
+  lang: bn
+  kind: google_news
+- name: Prothom Alo
+  url: https://www.prothomalo.com/feed
+  tier: 2
+  lang: bn
+  kind: rss
+- name: BBC Bangla
+  url: https://feeds.bbci.co.uk/bengali/rss.xml
+  tier: 1
+  lang: bn
+  kind: rss
+- name: Jagonews24
+  url: https://www.jagonews24.com/rss.xml
+  tier: 2
+  lang: bn
+  kind: rss
+- name: Kaler Kantho
+  url: https://www.kalerkantho.com/rss.xml
+  tier: 2
+  lang: bn
+  kind: rss

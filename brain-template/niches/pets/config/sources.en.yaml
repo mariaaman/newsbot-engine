@@ -1,0 +1,52 @@
+# sources.en.yaml — pets (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — pets
+  url: https://news.google.com/rss/search?q=pets&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — dog care
+  url: https://news.google.com/rss/search?q=dog+care&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: BBC Animals
+  url: https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: PetMD
+  url: https://www.petmd.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Spruce Pets
+  url: https://www.thesprucepets.com/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: AKC
+  url: https://www.akc.org/feed/
+  tier: 1
+  lang: en
+  kind: rss
+- name: ASPCA
+  url: https://www.aspca.org/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: RSPCA
+  url: https://www.rspca.org.uk/rss
+  tier: 1
+  lang: en
+  kind: rss
+- name: Catster
+  url: https://www.catster.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: Dogster
+  url: https://www.dogster.com/feed/
+  tier: 2
+  lang: en
+  kind: rss

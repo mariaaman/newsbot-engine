@@ -1,0 +1,52 @@
+# sources.en.yaml — tech-gadgets (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — tech
+  url: https://news.google.com/rss/search?q=technology&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — gadgets
+  url: https://news.google.com/rss/search?q=gadgets&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: TechCrunch
+  url: https://techcrunch.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Verge
+  url: https://www.theverge.com/rss/index.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: Wired
+  url: https://www.wired.com/feed/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: Ars Technica
+  url: https://arstechnica.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: BBC Technology
+  url: https://feeds.bbci.co.uk/news/technology/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: GSMArena
+  url: https://www.gsmarena.com/rss-news-reviews.php3
+  tier: 2
+  lang: en
+  kind: rss
+- name: 9to5Google
+  url: https://9to5google.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: Engadget
+  url: https://www.engadget.com/rss.xml
+  tier: 2
+  lang: en
+  kind: rss

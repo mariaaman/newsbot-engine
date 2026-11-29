@@ -1,0 +1,10 @@
+# Sensitive compromise — brain config/newsbot.yaml-এ এই block বসাও
+# শুধু এই ৩টি ক্যাটাগরি block হবে; death / election / religion / crime (সাধারণ)
+# আর financial_advice এখানে নেই — তাই ভালো নিউজ আর আটকাবে না।
+# Engine: sensitive.py detect() — config dict non-empty হলে DEFAULT আর apply হয় না,
+# তাই এখানে যা আছে শুধু সেটাই চেক হবে। publish.on_sensitive: reject রাখো।
+sensitive:
+  keywords:
+    minors: [child, children, minor, minors, juvenile*, teenager*, underage, under-age, schoolgirl*, schoolboy*, শিশু, কিশোর, নাবালক, অপ্রাপ্তবয়স্ক]
+    sexual_accusation: [rape*, sexual assault*, sexual harassment*, molest*, abuse*, ধর্ষণ, যৌন হয়রানি]
+    health_claims: [cure, treatment*, diagnos*, clinical, symptom*, vaccin*, চিকিৎসা, রোগ নিরাময়]

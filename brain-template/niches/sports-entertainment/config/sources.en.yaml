@@ -1,0 +1,47 @@
+# sources.en.yaml — sports-entertainment (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — cricket
+  url: https://news.google.com/rss/search?q=cricket&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — movies
+  url: https://news.google.com/rss/search?q=movies&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: BBC Sport
+  url: https://feeds.bbci.co.uk/sport/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: ESPN Cricinfo
+  url: https://www.espncricinfo.com/rss/content/story/feeds/0.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: ESPN
+  url: https://www.espn.com/espn/rss/news
+  tier: 2
+  lang: en
+  kind: rss
+- name: BBC Entertainment
+  url: https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: Variety
+  url: https://variety.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Hollywood Reporter
+  url: https://www.hollywoodreporter.com/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: IMDb News
+  url: https://www.imdb.com/news/movie/rss/
+  tier: 2
+  lang: en
+  kind: rss

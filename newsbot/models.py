@@ -10,8 +10,18 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def parse_ts(value: str) -> datetime:
-    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+# [OVERLAY FIX] parse_ts: was datetime.fromisoformat(...) with no try — an empty or
+# hand-edited timestamp raised ValueError and killed the whole run. Now returns None
+# on empty/malformed input; callers MUST guard None (state.py does; gate.py/stories.py
+# are protected because load_stories() now skips stories with unparseable timestamps —
+# see fixes/parse_ts-callers.md). publish.py _as_dt() already handles None.
+def parse_ts(value) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (ValueError, TypeError, AttributeError):
+        return None
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 

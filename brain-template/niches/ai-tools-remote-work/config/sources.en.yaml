@@ -1,0 +1,52 @@
+# sources.en.yaml — ai-tools-remote-work (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News — AI tools
+  url: https://news.google.com/rss/search?q=AI+tools&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: Google News — remote work
+  url: https://news.google.com/rss/search?q=remote+work&hl=en-US&gl=US&ceid=US:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: TechCrunch AI
+  url: https://techcrunch.com/category/artificial-intelligence/feed/
+  tier: 2
+  lang: en
+  kind: rss
+- name: The Verge AI
+  url: https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: Wired AI
+  url: https://www.wired.com/feed/tag/ai/latest/rss
+  tier: 2
+  lang: en
+  kind: rss
+- name: MIT Technology Review
+  url: https://www.technologyreview.com/feed/
+  tier: 1
+  lang: en
+  kind: rss
+- name: BBC Technology
+  url: https://feeds.bbci.co.uk/news/technology/rss.xml
+  tier: 1
+  lang: en
+  kind: rss
+- name: OpenAI Blog
+  url: https://openai.com/blog/rss/
+  tier: 1
+  lang: en
+  kind: rss
+- name: Google AI Blog
+  url: https://ai.googleblog.com/feeds/posts/default
+  tier: 1
+  lang: en
+  kind: rss
+- name: Zapier Blog
+  url: https://zapier.com/blog/rss.xml
+  tier: 2
+  lang: en
+  kind: rss

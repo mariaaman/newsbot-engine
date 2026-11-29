@@ -1,0 +1,17 @@
+# sources.en.yaml — jobs-education-bd (from pack sources.yaml; VERIFY every URL before launch)
+feeds:
+- name: Google News BD — jobs
+  url: https://news.google.com/rss/search?q=government+jobs+Bangladesh&hl=en-BD&gl=BD&ceid=BD:en
+  tier: 3
+  lang: en
+  kind: google_news
+- name: The Daily Star
+  url: https://www.thedailystar.net/frontpage/rss.xml
+  tier: 2
+  lang: en
+  kind: rss
+- name: Dhaka Tribune
+  url: https://www.dhakatribune.com/feed
+  tier: 2
+  lang: en
+  kind: rss
