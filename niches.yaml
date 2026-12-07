@@ -10,7 +10,7 @@
 # separate repos. Pages projects ARE auto-created (setup_check.py + deploy_sites.py).
 # base_url defaults to https://<pages_project>.pages.dev — a custom domain is optional later.
 brain_mode: separate
-owner: OWNER
+owner: mariaaman
 shared_brain_repo: ${BRAIN_REPO}
 niches:
 - id: tech-gadgets
@@ -27,7 +27,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-tech-gadgets
-  brain_repo: OWNER/byteloom-brain-tech-gadgets
+  brain_repo: mariaaman/byteloom-brain-tech-gadgets
   brain_subdir: niches/tech-gadgets
   status: ready
   base_url: https://byteloom-tech-gadgets.pages.dev
@@ -45,7 +45,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-ai-tools-remote-work
-  brain_repo: OWNER/byteloom-brain-ai-tools-remote-work
+  brain_repo: mariaaman/byteloom-brain-ai-tools-remote-work
   brain_subdir: niches/ai-tools-remote-work
   status: ready_disabled
   base_url: https://byteloom-ai-tools-remote-work.pages.dev
@@ -60,7 +60,7 @@ niches:
   primary_lang: bn
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-jobs-education-bd
-  brain_repo: OWNER/byteloom-brain-jobs-education-bd
+  brain_repo: mariaaman/byteloom-brain-jobs-education-bd
   brain_subdir: niches/jobs-education-bd
   status: ready_disabled
   base_url: https://byteloom-jobs-education-bd.pages.dev
@@ -78,7 +78,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-finance-money
-  brain_repo: OWNER/byteloom-brain-finance-money
+  brain_repo: mariaaman/byteloom-brain-finance-money
   brain_subdir: niches/finance-money
   status: ready_disabled
   base_url: https://byteloom-finance-money.pages.dev
@@ -96,7 +96,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-travel-visa
-  brain_repo: OWNER/byteloom-brain-travel-visa
+  brain_repo: mariaaman/byteloom-brain-travel-visa
   brain_subdir: niches/travel-visa
   status: ready_disabled
   base_url: https://byteloom-travel-visa.pages.dev
@@ -114,7 +114,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-health-fitness-wellness
-  brain_repo: OWNER/byteloom-brain-health-fitness-wellness
+  brain_repo: mariaaman/byteloom-brain-health-fitness-wellness
   brain_subdir: niches/health-fitness-wellness
   status: ready_disabled
   base_url: https://byteloom-health-fitness-wellness.pages.dev
@@ -129,7 +129,7 @@ niches:
   primary_lang: bn
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-auto-bike-ev
-  brain_repo: OWNER/byteloom-brain-auto-bike-ev
+  brain_repo: mariaaman/byteloom-brain-auto-bike-ev
   brain_subdir: niches/auto-bike-ev
   status: ready_disabled
   base_url: https://byteloom-auto-bike-ev.pages.dev
@@ -147,7 +147,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-home-smart-diy
-  brain_repo: OWNER/byteloom-brain-home-smart-diy
+  brain_repo: mariaaman/byteloom-brain-home-smart-diy
   brain_subdir: niches/home-smart-diy
   status: ready_disabled
   base_url: https://byteloom-home-smart-diy.pages.dev
@@ -165,7 +165,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-food-recipes
-  brain_repo: OWNER/byteloom-brain-food-recipes
+  brain_repo: mariaaman/byteloom-brain-food-recipes
   brain_subdir: niches/food-recipes
   status: ready_disabled
   base_url: https://byteloom-food-recipes.pages.dev
@@ -183,7 +183,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-gaming
-  brain_repo: OWNER/byteloom-brain-gaming
+  brain_repo: mariaaman/byteloom-brain-gaming
   brain_subdir: niches/gaming
   status: ready_disabled
   base_url: https://byteloom-gaming.pages.dev
@@ -201,7 +201,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-pets
-  brain_repo: OWNER/byteloom-brain-pets
+  brain_repo: mariaaman/byteloom-brain-pets
   brain_subdir: niches/pets
   status: ready_disabled
   base_url: https://byteloom-pets.pages.dev
@@ -219,7 +219,7 @@ niches:
   primary_lang: en
   site_type: one_multilingual_hugo_site
   pages_project: byteloom-sports-entertainment
-  brain_repo: OWNER/byteloom-brain-sports-entertainment
+  brain_repo: mariaaman/byteloom-brain-sports-entertainment
   brain_subdir: niches/sports-entertainment
   status: ready_disabled
   base_url: https://byteloom-sports-entertainment.pages.dev

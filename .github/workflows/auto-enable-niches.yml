@@ -1,0 +1,203 @@
+name: auto-enable-niches
+# AUTO-ENABLE: when niches.yaml is pushed with a niche enabled, build its site automatically.
+# No manual enable-niche run needed. Only niches that are enabled AND have no brain repo
+# yet are enabled; already-live niches are skipped, so editing niches.yaml never re-runs them.
+# Flow per new niche (same steps as enable-niche.yml): create private brain repo
+# mariaaman/byteloom-brain-<id> with GH_REPO_CREATE_TOKEN, seed it, create the
+# Cloudflare Pages project, dry-run, real run, Hugo build, deploy to
+# https://<pages_project>.pages.dev. After this first deploy, hourly-niches.yml
+# picks the niche up every hour on its own.
+# Trigger notes: the Auto Unzip helper commits with WORKFLOW_PAT, so a zip upload
+# that changes niches.yaml DOES trigger this workflow (PAT pushes trigger workflows,
+# unlike the built-in GITHUB_TOKEN). A direct web edit / git push of niches.yaml
+# triggers it too.
+on:
+  push:
+    branches: [main]
+    paths: ["niches.yaml"]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto | dry-run (empty = auto)"
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: newsbot-auto-enable
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      niches: ${{ steps.pick.outputs.niches }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      - name: Pick enabled niches with no brain repo yet
+        id: pick
+        env:
+          GH_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, urllib.request, urllib.error, yaml
+          reg = yaml.safe_load(open("niches.yaml")) or {}
+          tok = os.environ.get("GH_TOKEN", "")
+          out = []
+          for n in reg.get("niches", []) or []:
+              if not n.get("enabled"):
+                  continue
+              repo = n.get("brain_repo", "")
+              if not repo:
+                  continue
+              if not tok:
+                  print(f"no GH_REPO_CREATE_TOKEN in select; assuming {repo} is missing (setup will fail clearly if the token is absent)")
+                  out.append({"id": n["id"], "pages_project": n["pages_project"], "brain_repo": repo})
+                  continue
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}",
+                  headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json",
+                           "User-Agent": "byteloom-auto-enable"})
+              try:
+                  urllib.request.urlopen(req, timeout=30)
+                  print(f"brain repo exists, skipping: {repo}")
+              except urllib.error.HTTPError as e:
+                  if e.code == 404:
+                      print(f"brain repo missing, will enable: {repo}")
+                      out.append({"id": n["id"], "pages_project": n["pages_project"], "brain_repo": repo})
+                  else:
+                      print(f"repo check for {repo} failed with HTTP {e.code}; including it so setup fails with a clear error")
+                      out.append({"id": n["id"], "pages_project": n["pages_project"], "brain_repo": repo})
+          print("niches=" + json.dumps(out))
+          PY
+  enable:
+    needs: select
+    if: needs.select.outputs.niches != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        niche: ${{ fromJson(needs.select.outputs.niches) }}
+    concurrency:
+      group: newsbot-enable-${{ matrix.niche.id }}
+      cancel-in-progress: false
+    env:
+      MODE: ${{ inputs.mode || 'auto' }}
+      BRAIN_REPO: ${{ matrix.niche.brain_repo }}
+      PAGES_PROJECT: ${{ matrix.niche.pages_project }}
+      NICHE: ${{ matrix.niche.id }}
+      GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+    steps:
+      - name: Checkout engine
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install engine
+        run: pip install -e .
+      - name: Create + seed separate brain repo
+        run: python scripts/setup_niche.py --niche "$NICHE" --auto
+      - name: Checkout new brain repo (private)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          repository: ${{ matrix.niche.brain_repo }}
+          token: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+          path: brain
+          ref: main
+          fetch-depth: 1
+      - name: Seed already done by setup_niche.py
+        run: |
+          test -f "brain/config/newsbot.yaml" && echo "brain repo seeded"
+      - name: Collect LLM accounts
+        env:
+          CFLLM_ACCOUNTS: ${{ secrets.CFLLM_ACCOUNTS }}
+        run: python scripts/collect_llm_accounts.py
+      - name: Setup check (creates the Pages project if missing)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRAIN_REPO: ${{ matrix.niche.brain_repo }}
+          PAGES_PROJECT: ${{ matrix.niche.pages_project }}
+        run: python scripts/setup_check.py "brain"
+      - name: Dry-run pipeline for this niche
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python -m newsbot run --mode dry-run --brain "brain" --niche "$NICHE" --report "$RUNNER_TEMP/run_report.json"
+      - name: Real run for this niche
+        id: run
+        if: env.MODE == 'auto'
+        timeout-minutes: 25
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python -m newsbot run --mode auto --brain "brain" --niche "$NICHE" --report "$RUNNER_TEMP/run_report.json"
+      - name: Remove the LLM accounts file
+        if: always()
+        run: rm -f "${NEWSBOT_CF_ACCOUNTS_FILE:-/nonexistent}"
+      - name: Commit to niche brain repo (state, content, rejected)
+        id: commit
+        if: always() && env.MODE == 'auto'
+        env:
+          GH_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+        run: bash scripts/brain_commit.sh "brain" auto
+      - name: Is a deploy needed?
+        id: plan
+        if: env.MODE == 'auto'
+        run: python -m newsbot deploy-needed --brain "brain" >> "$GITHUB_OUTPUT"
+      - name: Install Hugo
+        id: hugo
+        if: env.MODE == 'auto' && steps.plan.outputs.deploy == 'true'
+        run: bash scripts/install_hugo.sh 0.139.0
+      - name: Build site
+        id: build
+        if: env.MODE == 'auto' && steps.plan.outputs.deploy == 'true'
+        env:
+          PAGES_PROJECT: ${{ matrix.niche.pages_project }}
+        run: python scripts/build_sites.py --brain "brain"
+      - name: Cache npm (wrangler)
+        if: env.MODE == 'auto' && steps.plan.outputs.deploy == 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: ~/.npm
+          key: npm-wrangler-${{ runner.os }}-v1
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        if: env.MODE == 'auto' && steps.plan.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ matrix.niche.pages_project }}
+        run: python scripts/deploy_sites.py
+      - name: Record deploy in brain state
+        id: record
+        if: success() && env.MODE == 'auto' && steps.plan.outputs.deploy == 'true' && steps.deploy.outcome == 'success' && steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+        run: |
+          python -m newsbot mark-deployed --brain "brain"
+          bash scripts/brain_commit.sh "brain" state
+      - name: Notify Telegram
+        if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BRAIN_REPO: ${{ matrix.niche.brain_repo }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m newsbot notify --brain "brain" --workflow auto-enable-niches --report "$RUNNER_TEMP/run_report.json"
