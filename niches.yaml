@@ -122,7 +122,7 @@ niches:
   name_en: Auto, Bike & EV
   name_bn: অটো, বাইক ও ইভি
   launch_week: 7
-  enabled: false
+  enabled: true
   languages:
   - bn
   - en
