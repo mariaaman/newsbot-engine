@@ -88,6 +88,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BRAIN_REPO: ${{ steps.niche.outputs.brain_repo }}
           PAGES_PROJECT: ${{ steps.niche.outputs.pages_project }}
+          BRAIN_REPO_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}   # setup_check requires this name; the niche brain is read with the same token
         run: python scripts/setup_check.py "brain"
       - name: Dry-run pipeline for this niche
         env:

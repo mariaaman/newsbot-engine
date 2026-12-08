@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, urllib.request, urllib.error, yaml
+          import json, os, sys, urllib.request, urllib.error, yaml
           reg = yaml.safe_load(open("niches.yaml")) or {}
           tok = os.environ.get("GH_TOKEN", "")
           out = []
@@ -61,7 +61,7 @@ jobs:
               if not repo:
                   continue
               if not tok:
-                  print(f"no GH_REPO_CREATE_TOKEN in select; assuming {repo} is missing (setup will fail clearly if the token is absent)")
+                  print(f"no GH_REPO_CREATE_TOKEN in select; assuming {repo} is missing (setup will fail clearly if the token is absent)", file=sys.stderr)
                   out.append({"id": n["id"], "pages_project": n["pages_project"], "brain_repo": repo})
                   continue
               req = urllib.request.Request(
@@ -70,13 +70,13 @@ jobs:
                            "User-Agent": "byteloom-auto-enable"})
               try:
                   urllib.request.urlopen(req, timeout=30)
-                  print(f"brain repo exists, skipping: {repo}")
+                  print(f"brain repo exists, skipping: {repo}", file=sys.stderr)
               except urllib.error.HTTPError as e:
                   if e.code == 404:
-                      print(f"brain repo missing, will enable: {repo}")
+                      print(f"brain repo missing, will enable: {repo}", file=sys.stderr)
                       out.append({"id": n["id"], "pages_project": n["pages_project"], "brain_repo": repo})
                   else:
-                      print(f"repo check for {repo} failed with HTTP {e.code}; including it so setup fails with a clear error")
+                      print(f"repo check for {repo} failed with HTTP {e.code}; including it so setup fails with a clear error", file=sys.stderr)
                       out.append({"id": n["id"], "pages_project": n["pages_project"], "brain_repo": repo})
           print("niches=" + json.dumps(out))
           PY
@@ -134,6 +134,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BRAIN_REPO: ${{ matrix.niche.brain_repo }}
           PAGES_PROJECT: ${{ matrix.niche.pages_project }}
+          BRAIN_REPO_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}   # setup_check requires this name; the niche brain is read with the same token
         run: python scripts/setup_check.py "brain"
       - name: Dry-run pipeline for this niche
         env:

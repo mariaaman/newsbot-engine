@@ -57,7 +57,7 @@ def check_brain_repo(env, http) -> list[Result]:
     return out
 
 
-def check_cloudflare(env, http) -> list[Result]:
+def check_cloudflare(env, http, sleep=None) -> list[Result]:
     tok, acct, proj = env.get("CLOUDFLARE_API_TOKEN", ""), env.get("CLOUDFLARE_ACCOUNT_ID", ""), env.get("PAGES_PROJECT", "")
     if not (tok and acct):
         return [("FAIL", "cloudflare token valid")]
@@ -71,9 +71,22 @@ def check_cloudflare(env, http) -> list[Result]:
         if code == 200:
             out.append(("OK", "pages project exists"))
         elif code == 404:
-            code, _ = http("POST", f"{CF}/accounts/{acct}/pages/projects", h,
-                           {"name": proj, "production_branch": "main"})
-            out.append(("OK" if code == 200 else "FAIL", "pages project created"))
+            # Several niches are enabled at once and Cloudflare sometimes answers a create with an error or 409 (name taken by a
+            # parallel job). 409 = it exists = fine; any other answer is retried once, then the project is looked up again.
+            import time
+            pause = sleep or time.sleep
+            made = False
+            for attempt in (1, 2):
+                code, _ = http("POST", f"{CF}/accounts/{acct}/pages/projects", h,
+                               {"name": proj, "production_branch": "main"})
+                if code in (200, 409):
+                    made = True
+                    break
+                if attempt == 1:
+                    pause(4)
+            if not made:
+                made = http("GET", f"{CF}/accounts/{acct}/pages/projects/{proj}", h)[0] == 200
+            out.append(("OK" if made else "FAIL", "pages project created"))
         else:
             out.append(("FAIL", "pages project check"))
     return out
