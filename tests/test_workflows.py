@@ -49,7 +49,7 @@ def test_every_workflow_declares_permissions_concurrency_and_timeout():
             # hourly-niches run-niche job run the same engine (full run + deploy),
             # so the same 30 minutes apply. The hourly-niches select job only
             # picks enabled niches, so it stays at 15.
-            expected = 30 if f.name in ("hourly.yml", "enable-niche.yml") or (f.name == "hourly-niches.yml" and name == "run-niche") else 15
+            expected = 30 if f.name in ("hourly.yml", "enable-niche.yml") or (f.name == "hourly-niches.yml" and name == "run-niche") or (f.name == "auto-enable-niches.yml" and name == "enable") else 15
             assert job["timeout-minutes"] == expected, (f.name, name)
     assert load(WF_DIR / "hourly.yml")["permissions"] == {"contents": "read"}
     assert load(WF_DIR / "setup.yml")["permissions"] == {"contents": "read"}
@@ -148,7 +148,7 @@ def test_setup_workflow_runs_the_checks_and_prints_status_only():
 def test_only_keepalive_and_the_two_helper_workflows_write():
     for f in FILES:
         perms = load(f)["permissions"]
-        assert (perms.get("contents") == "write") == (f.name in ("keepalive.yml", "unzip.yml", "pin-actions.yml", "cleanup.yml")), f.name
+        assert (perms.get("contents") == "write") == (f.name in ("keepalive.yml", "unzip.yml", "pin-actions.yml", "cleanup.yml", "auto-rollout.yml")), f.name
 
 
 def test_ci_builds_hugo_and_runs_pytest():

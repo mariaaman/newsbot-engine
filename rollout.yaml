@@ -1,0 +1,11 @@
+# AUTO ROLLOUT settings (read by scripts/auto_rollout.py, run daily by .github/workflows/auto-rollout.yml).
+# It switches niches in niches.yaml ON, never off. step = (today - start_date) // days_per_step + 1.
+# A niche is switched on when its launch_week <= step AND there is LLM capacity: at most max_niches niches at once
+# (0 = number of Cloudflare LLM accounts * niches_per_account). The free Workers AI allowance (10,000 neurons per account
+# and day) is shared by ALL sites; one article in 5 languages costs roughly 3,000 neurons. More accounts -> more niches, automatically.
+# Per niche in niches.yaml: auto_rollout: false keeps that niche out. auto: false below stops the whole rollout.
+auto: true
+start_date: 2026-12-08
+days_per_step: 7
+niches_per_account: 1
+max_niches: 0

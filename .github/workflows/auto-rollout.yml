@@ -1,0 +1,44 @@
+name: auto-rollout
+# Daily: switch the next niches ON by launch_week (rollout.yaml), within the LLM capacity. Never switches off.
+# The commit uses the built-in token, so it does not start other workflows: the next hourly-niches run creates + seeds the new
+# niche's brain repo (scripts/ensure_niche_brains.py) and runs it. Nothing else to do by hand.
+# Prints counts and niche ids only. CFLLM_ACCOUNTS is only counted (how many Cloudflare LLM accounts exist), never printed.
+on:
+  schedule:
+    - cron: "11 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: newsbot-auto-rollout
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  rollout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Decide which niches to switch on
+        env:
+          CFLLM_ACCOUNTS: ${{ secrets.CFLLM_ACCOUNTS }}
+        run: python scripts/auto_rollout.py
+      - name: Commit the change
+        run: |
+          git config user.name "newsbot"
+          git config user.email "newsbot@users.noreply.github.com"
+          git add niches.yaml rollout-state.json
+          if git diff --cached --quiet; then echo "nothing-to-commit"; exit 0; fi
+          git commit -q -m "auto-rollout: switch niches on"
+          for _ in 1 2 3; do
+            git push -q && { echo "committed"; exit 0; }
+            git pull -q --rebase || { git rebase --abort || true; break; }
+          done
+          echo "push-failed"; exit 1
