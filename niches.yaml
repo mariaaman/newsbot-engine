@@ -86,7 +86,7 @@ niches:
   name_en: Travel & Visa
   name_bn: ভ্রমণ ও ভিসা
   launch_week: 5
-  enabled: false
+  enabled: true
   languages:
   - en
   - es
