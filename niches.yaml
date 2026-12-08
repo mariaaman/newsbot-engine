@@ -35,7 +35,7 @@ niches:
   name_en: AI Tools & Remote Work
   name_bn: এআই টুলস ও রিমোট ওয়ার্ক
   launch_week: 2
-  enabled: false
+  enabled: true
   languages:
   - en
   - es
