@@ -17,7 +17,7 @@ niches:
   name_en: Tech & Gadgets
   name_bn: টেক ও গ্যাজেট
   launch_week: 1
-  enabled: false
+  enabled: true
   languages:
   - en
   - es
