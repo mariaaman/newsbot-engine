@@ -68,7 +68,7 @@ niches:
   name_en: Finance & Money
   name_bn: ফাইন্যান্স ও টাকা
   launch_week: 4
-  enabled: false
+  enabled: true
   languages:
   - en
   - es
