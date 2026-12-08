@@ -53,7 +53,7 @@ niches:
   name_en: Jobs & Education (Bangladesh)
   name_bn: চাকরি ও শিক্ষা (বাংলাদেশ)
   launch_week: 3
-  enabled: true
+  enabled: false
   languages:
   - bn
   - en
