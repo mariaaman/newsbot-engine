@@ -19,6 +19,7 @@ def _load(name):
 
 ens = _load("ensure_niche_brains")
 roll = _load("auto_rollout")
+tune = _load("tune_niche_configs")
 
 REG = {"owner": "o", "brain_mode": "separate", "niches": [
     {"id": "a", "enabled": True, "launch_week": 1, "languages": ["en"], "primary_lang": "en", "pages_project": "pa", "brain_repo": "o/ba"},
@@ -192,3 +193,65 @@ def test_pages_project_creation_tolerates_409_and_retries_once():
     assert res(make([409]))["pages project created"] == "OK"
     assert res(make([500, 200]))["pages project created"] == "OK"
     assert res(make([500, 500]))["pages project created"] == "FAIL"
+
+
+OLD_CFG = """# cfg
+site:
+  name: X
+limits:
+  max_new_per_day: 24
+  min_independent_sources: 3
+  min_update_fact_words: 5
+scoring:
+  threshold: 0.6   # keep
+  breadth_norm: 6
+clustering:
+  embedding_threshold: 0.78
+"""
+
+
+def test_tune_changes_only_old_defaults_once_and_keeps_comments():
+    new, ch = tune.tune_text(OLD_CFG)
+    cfg = yaml.safe_load(new)
+    assert cfg["limits"]["min_independent_sources"] == 2 and cfg["scoring"] == {"threshold": 0.45, "velocity_window_hours": 3, "breadth_norm": 4}
+    assert cfg["limits"]["min_update_fact_words"] == 5 and cfg["clustering"]["embedding_threshold"] == 0.78
+    assert "# keep" in new and len(ch) == 4
+    assert tune.tune_text(new) == (new, [])                                   # marker: never applied twice
+    hand = OLD_CFG.replace("min_independent_sources: 3", "min_independent_sources: 4").replace("threshold: 0.6", "threshold: 0.5")
+    out, ch2 = tune.tune_text(hand)
+    assert yaml.safe_load(out)["limits"]["min_independent_sources"] == 4 and yaml.safe_load(out)["scoring"]["threshold"] == 0.5  # hand edits kept
+    assert ch2 == ["breadth_norm 6->4"]
+    assert tune.tune_text("limits:\n  min_independent_sources: 2\n") == ("limits:\n  min_independent_sources: 2\n", [])
+
+
+def test_tune_brain_puts_once_and_skips_when_unreachable():
+    import base64
+    store = {"text": OLD_CFG, "puts": 0}
+
+    def api(token, method, url, body=None):
+        if method == "GET":
+            return 200, {"content": base64.b64encode(store["text"].encode()).decode(), "sha": "s1"}
+        store["puts"] += 1
+        store["text"] = base64.b64decode(body["content"]).decode()
+        return 200, {}
+    assert tune.tune_brain("o/b", "tok", api) == "tuned" and store["puts"] == 1
+    assert tune.tune_brain("o/b", "tok", api) == "ok" and store["puts"] == 1
+    assert tune.tune_brain("o/b", "tok", lambda *a, **k: (404, {})) == "skipped"
+    assert tune.tune_brain("o/b", "tok", lambda *a, **k: (500, {})) == "skipped"
+
+
+def test_all_niche_templates_start_tuned_and_parse():
+    files = sorted((ROOT / "brain-template" / "niches").glob("*/config/newsbot.yaml"))
+    assert len(files) == 12
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        cfg = yaml.safe_load(text)
+        assert text.startswith(tune.MARKER) and cfg["limits"]["min_independent_sources"] == 2, f
+        assert cfg["scoring"]["threshold"] == 0.45 and cfg["scoring"]["breadth_norm"] == 4 and cfg["scoring"]["velocity_window_hours"] == 3, f
+
+
+def test_hourly_niches_tunes_before_picking():
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "hourly-niches.yml").read_text(encoding="utf-8"))
+    steps = wf["jobs"]["select"]["steps"]
+    i = next(i for i, s in enumerate(steps) if "tune_niche_configs.py" in s.get("run", ""))
+    assert i < next(i for i, s in enumerate(steps) if s.get("id") == "pick") and steps[i]["continue-on-error"] is True

@@ -51,6 +51,13 @@ jobs:
         env:
           GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
         run: python scripts/ensure_niche_brains.py
+      - name: Tune niche scoring once (2 sources, threshold 0.45)
+        # Niche brains seeded with the old strict defaults (3 sources, threshold 0.6) published nothing. Changes only values that
+        # are still the old defaults, once per brain; hand edits are kept. Never fails the run.
+        continue-on-error: true
+        env:
+          GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+        run: python scripts/tune_niche_configs.py
       - name: Pick enabled niches
         id: pick
         run: |
