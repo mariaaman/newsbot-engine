@@ -246,7 +246,11 @@ def test_all_niche_templates_start_tuned_and_parse():
     for f in files:
         text = f.read_text(encoding="utf-8")
         cfg = yaml.safe_load(text)
-        assert text.startswith(tune.MARKER) and cfg["limits"]["min_independent_sources"] == 2, f
+        assert tune.MARKER in text and tune.MARKER2 in text and cfg["limits"]["min_independent_sources"] == 2, f
+        assert cfg["research"]["min_facts_to_write"] == 6 and cfg["qa"]["max_repair_attempts"] == 0, f
+        assert all(v in (220, 250) for v in cfg["qa"]["min_words"].values()), f
+        assert cfg["publish"]["on_review"] == "publish" and cfg["publish"]["on_sensitive"] == "reject", f
+        assert cfg["write"]["max_tokens"] == 6000 and cfg["write"]["translate_from"] == "en" and "en" in cfg["site"]["languages"], f
         assert cfg["scoring"]["threshold"] == 0.45 and cfg["scoring"]["breadth_norm"] == 4 and cfg["scoring"]["velocity_window_hours"] == 3, f
 
 
@@ -344,3 +348,49 @@ def test_hourly_niches_repairs_prompts_before_picking():
     steps = wf["jobs"]["select"]["steps"]
     i = next(i for i, s in enumerate(steps) if "repair_niche_prompts.py" in s.get("run", ""))
     assert i < next(i for i, s in enumerate(steps) if s.get("id") == "pick") and steps[i]["continue-on-error"] is True
+
+
+OLD_FULL = """site:
+  name: X
+limits:
+  min_independent_sources: 3
+publish:
+  on_failure: reject
+  on_sensitive: reject
+  on_review: reject
+scoring:
+  threshold: 0.6
+  breadth_norm: 6
+research:
+  min_facts_to_write: 12
+qa:
+  min_words:
+    bn: 450
+    en: 500
+    es: 500
+    fr: 500
+    hi: 500
+  max_repair_attempts: 2
+  min_confirmed_facts: 1
+write:
+  own_source_chars: 1500
+  local_angle:
+    en: Keep this.
+sensitive:
+  keywords:
+    minors:
+    - child
+"""
+
+
+def test_tune_v2_publishing_settings_once_and_keep_hand_edits():
+    new, ch = tune.tune_text(OLD_FULL)
+    cfg = yaml.safe_load(new)
+    assert cfg["publish"] == {"on_failure": "reject", "on_sensitive": "reject", "on_review": "publish"}      # sensitive stays strict
+    assert cfg["research"]["min_facts_to_write"] == 6 and cfg["qa"]["max_repair_attempts"] == 0 and cfg["qa"]["min_confirmed_facts"] == 1
+    assert cfg["qa"]["min_words"]["en"] == 250 and cfg["qa"]["min_words"]["bn"] == 220
+    assert cfg["write"] == {"max_tokens": 6000, "translate_from": "en", "own_source_chars": 1500, "local_angle": {"en": "Keep this."}}
+    assert cfg["sensitive"]["keywords"]["minors"] == ["child"] and tune.tune_text(new) == (new, [])
+    hand = OLD_FULL.replace("en: 500", "en: 700").replace("min_facts_to_write: 12", "min_facts_to_write: 9")
+    out = yaml.safe_load(tune.tune_text(hand)[0])
+    assert out["qa"]["min_words"]["en"] == 700 and out["research"]["min_facts_to_write"] == 9              # not the old defaults: kept

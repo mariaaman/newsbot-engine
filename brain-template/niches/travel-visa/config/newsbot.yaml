@@ -1,3 +1,4 @@
+# tuned-v2: publishing settings aligned with the main site (6 facts to write, 250 words, no model rewrites, review-level drafts publish, 6000 tokens, lead language en + translations). Edit freely: never re-applied.
 # tuned-v1: scoring aligned with the main site (2 independent sources, score threshold 0.45, breadth_norm 4, 3h velocity window). Edit freely: it is never re-applied.
 # config.yaml — travel-visa — schema: brain-template/config/newsbot.yaml + newsbot/config.py
 # Safe defaults restored. Sensitive = compromise only (minors / sexual accusation / health claims).
@@ -46,7 +47,7 @@ limits:
 publish:
   on_failure: reject
   on_sensitive: reject
-  on_review: reject
+  on_review: publish
 scoring:
   threshold: 0.45
   velocity_window_hours: 3
@@ -54,17 +55,19 @@ scoring:
 clustering:
   embedding_threshold: 0.78
 research:
-  min_facts_to_write: 12
+  min_facts_to_write: 6
 qa:
   min_words:
-    bn: 450
-    en: 500
-    es: 500
-    fr: 500
-    hi: 500
-  max_repair_attempts: 2
+    bn: 220
+    en: 250
+    es: 250
+    fr: 250
+    hi: 250
+  max_repair_attempts: 0
   min_confirmed_facts: 1
 write:
+  max_tokens: 6000
+  translate_from: en
   own_source_chars: 1500
   local_angle:
     bn: বাংলাদেশের পাঠকের জন্য এর অর্থ কী, তা ব্যাখ্যা করো।
