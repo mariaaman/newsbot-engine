@@ -58,6 +58,13 @@ jobs:
         env:
           GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
         run: python scripts/tune_niche_configs.py
+      - name: Repair niche prompts once (writer output format)
+        # Niche brains seeded earlier had write_en.md / write_bn.md replaced by a rules memo without the JSON format, so every English
+        # and Bengali draft failed (SchemaError). Rewrites only missing, broken or stock-v1 prompts; hand edits are kept. Never fails the run.
+        continue-on-error: true
+        env:
+          GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+        run: python scripts/repair_niche_prompts.py
       - name: Pick enabled niches
         id: pick
         run: |

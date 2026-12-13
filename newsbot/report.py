@@ -70,7 +70,7 @@ class Report:
 # ---------------- granular events from the (already safe) log lines ----------------
 
 _KV = re.compile(r"(\w+)=(\S*)")
-_FEED = re.compile(r"name=(.+?) error=(\w+)")
+_FEED = re.compile(r"name=(.+?) error=([\w:]+)")
 
 
 class _Collector(logging.Handler):

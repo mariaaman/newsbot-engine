@@ -255,3 +255,92 @@ def test_hourly_niches_tunes_before_picking():
     steps = wf["jobs"]["select"]["steps"]
     i = next(i for i, s in enumerate(steps) if "tune_niche_configs.py" in s.get("run", ""))
     assert i < next(i for i, s in enumerate(steps) if s.get("id") == "pick") and steps[i]["continue-on-error"] is True
+
+
+def test_feed_failure_log_names_the_reason_without_leaking_a_url():
+    from newsbot.netsafe import error_label
+
+    class Odd(Exception):
+        pass
+    assert error_label(OSError("http_404")) == "OSError:http_404"
+    assert error_label(OSError("ConnectTimeout")) == "OSError:ConnectTimeout"
+    assert error_label(OSError()) == "OSError" and error_label(Odd("https://secret.example/x?k=1")) == "Odd"
+    assert "/" not in error_label(OSError("https://secret.example/x")) and ":" in error_label(OSError("httpssecretexamplex"))
+    from newsbot.report import _FEED
+    assert _FEED.search("feed failed name=Reuters Business error=OSError:http_403").groups() == ("Reuters Business", "OSError:http_403")
+
+
+# ---------------- niche writer prompts (SchemaError fix) ----------------
+
+def _template_prompts():
+    return ROOT / "brain-template" / "prompts"
+
+
+def test_every_template_writer_prompt_carries_the_json_output_format():
+    from newsbot.niches import WRITER_PROMPTS
+    for name in WRITER_PROMPTS:
+        text = (_template_prompts() / name).read_text(encoding="utf-8")
+        assert "Return ONLY this JSON object" in text and "body_markdown" in text and "HARD RULES" in text, name
+
+
+def test_compose_keeps_the_json_spec_last_and_drops_unsafe_niche_bullets():
+    from newsbot.niches import compose_writer_prompt
+    overlay = (ROOT / "brain-template" / "niches" / "tech-gadgets" / "prompts" / "write.md").read_text(encoding="utf-8")
+    base = (_template_prompts() / "write_en.md").read_text(encoding="utf-8")
+    out = compose_writer_prompt(base, overlay)
+    assert out.index("NICHE NOTES") < out.index("Return ONLY this JSON object") and out.endswith(base[base.index("Return ONLY"):])
+    assert "No medical diagnosis" in out and "Numbers: only from the fact sheet" in out
+    for dropped in ("Evergreen first", "Affiliate rule", "Categories allowed", "QA rules for this niche"):
+        assert dropped not in out, dropped
+    assert compose_writer_prompt(base, "") == base and compose_writer_prompt("no spec here", overlay).count("NICHE NOTES") == 1
+
+
+def test_seeder_no_longer_replaces_writer_prompts():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("seed_niche_brain", ROOT / "scripts" / "seed_niche_brain.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    reg = yaml.safe_load((ROOT / "niches.yaml").read_text(encoding="utf-8"))
+    niche = next(n for n in reg["niches"] if n["id"] == "tech-gadgets")
+    with tempfile.TemporaryDirectory() as d:
+        mod.seed(niche, Path(d), ROOT / "brain-template", False, "separate")
+        for name in ("write_en.md", "write_bn.md", "write_es.md", "write_fr.md", "write_hi.md", "write_default.md"):
+            text = (Path(d) / "prompts" / name).read_text(encoding="utf-8")
+            assert "body_markdown" in text and "NICHE NOTES" in text and not text.startswith("# Prompts"), name
+
+
+def test_repair_fixes_broken_prompts_once_and_keeps_hand_edits():
+    import base64
+    rp = _load("repair_niche_prompts")
+    broken = "# Prompts — Tech\n\n## Writer rules for this niche\n- Numbers: only from the fact sheet.\n"
+    files = {"config/newsbot.yaml": "x", "prompts/write_en.md": broken, "prompts/write_bn.md": broken,
+             "prompts/write_default.md": "<!-- version: 1 -->\nold generic writer body_markdown",
+             "prompts/write_hi.md": "<!-- version: 9 -->\nmy own edited prompt body_markdown",
+             "prompts/extract.md": "<!-- version: 1 -->\nold", "prompts/verify.md": "<!-- version: 2 -->\nnew enough"}
+    puts = []
+
+    def api(token, method, url, body=None):
+        path = url.split("/contents/")[1]
+        if method == "GET":
+            if path not in files:
+                return 404, {}
+            return 200, {"content": base64.b64encode(files[path].encode()).decode(), "sha": "s"}
+        puts.append(path)
+        files[path] = base64.b64decode(body["content"]).decode()
+        return 200, {}
+    c = rp.repair_brain("tech-gadgets", "o/b", "tok", api)
+    assert sorted(puts) == ["prompts/extract.md", "prompts/write_bn.md", "prompts/write_default.md", "prompts/write_en.md",
+                            "prompts/write_es.md", "prompts/write_fr.md"] and c["failed"] == 0
+    assert "body_markdown" in files["prompts/write_en.md"] and "NICHE NOTES" in files["prompts/write_en.md"]
+    assert files["prompts/write_hi.md"].startswith("<!-- version: 9 -->")                    # hand edit kept
+    puts.clear()
+    c2 = rp.repair_brain("tech-gadgets", "o/b", "tok", api)
+    assert puts == [] and c2["fixed"] == 0                                                   # second pass changes nothing
+    assert rp.repair_brain("x", "o/none", "tok", lambda *a, **k: (404, {}))["skipped"] == 1   # unseeded brain untouched
+
+
+def test_hourly_niches_repairs_prompts_before_picking():
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "hourly-niches.yml").read_text(encoding="utf-8"))
+    steps = wf["jobs"]["select"]["steps"]
+    i = next(i for i, s in enumerate(steps) if "repair_niche_prompts.py" in s.get("run", ""))
+    assert i < next(i for i, s in enumerate(steps) if s.get("id") == "pick") and steps[i]["continue-on-error"] is True

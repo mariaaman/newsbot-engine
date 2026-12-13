@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Callable
 
 from newsbot.models import Item, Trend, domain_of
+from newsbot.netsafe import error_label
 
 log = logging.getLogger("newsbot.discover")
 MAX_FEED_BYTES = 5_000_000      # a feed bigger than this is cut (and then fails to parse): never read unbounded data
@@ -167,7 +168,7 @@ def discover(cfg, fetch: Fetcher, now: datetime | None = None) -> tuple[list[Ite
     for src, got, err in results:
         if err is not None:
             stats["feeds_failed"] += 1
-            log.warning("feed failed name=%s error=%s", src.name, type(err).__name__)
+            log.warning("feed failed name=%s error=%s", src.name, error_label(err))
             continue
         stats["feeds_ok"] += 1
         if src.kind == "google_trends":

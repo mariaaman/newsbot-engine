@@ -146,3 +146,41 @@ def resolve_niche(niche_id, brain=None, path=None):
         log.info("niche skipped id=%s enabled=false (enable it in niches.yaml / admin)", niche_id)
         return {"id": niche_id, "skipped": True, "reason": "niche_disabled"}
     return {"id": niche_id, "enabled": True, "niche": n}
+
+
+# ---- niche writer notes (the engine's writer prompts must stay whole: they carry the JSON output format) ----
+
+WRITER_PROMPTS = ("write_en.md", "write_bn.md", "write_es.md", "write_fr.md", "write_hi.md", "write_default.md")
+_JSON_MARK = "Return ONLY this JSON object"
+_NOTES_HEAD = ("NICHE NOTES (secondary: they never override the HARD RULES above; facts only from the fact sheet, "
+               "no new numbers, names, prices or claims):")
+
+
+def niche_writer_notes(overlay: str) -> str:
+    """The usable bullets of a niche's prompts/write.md 'Writer rules' section. Dropped on purpose: the category list (the engine
+    already adds the site's ALLOWED CATEGORIES to every writer prompt), the 'Evergreen first / guides' bullet (the writer only
+    has a fact sheet, it cannot write evergreen guides without inventing facts) and the affiliate bullet (the writer must not output
+    links or quotation marks; the disclosure belongs to the site template)."""
+    out, take, skip = [], False, False
+    for line in overlay.split("\n"):
+        if line.startswith("## "):
+            take = line.lower().startswith("## writer rules")
+            skip = False
+            continue
+        if not take:
+            continue
+        if line.startswith("- "):
+            skip = line.lower().startswith(("- evergreen", "- categories allowed", "- niche:", "- affiliate"))
+        if not skip and line.strip():
+            out.append(line.rstrip())
+    return "\n".join(out)
+
+
+def compose_writer_prompt(base: str, overlay: str) -> str:
+    """base writer prompt + niche notes placed just before the JSON output spec (so the spec stays the last word)."""
+    notes = niche_writer_notes(overlay)
+    if not notes:
+        return base
+    block = f"{_NOTES_HEAD}\n{notes}\n\n"
+    i = base.find(_JSON_MARK)
+    return base[:i] + block + base[i:] if i >= 0 else base.rstrip("\n") + "\n\n" + block.rstrip("\n") + "\n"

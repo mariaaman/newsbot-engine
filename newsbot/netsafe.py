@@ -77,3 +77,12 @@ def safe_get(url: str, timeout: float, max_bytes: int, *, session=None, resolver
         except requests.RequestException as e:
             raise OSError(type(e).__name__) from None
     raise OSError("too_many_redirects")
+
+
+def error_label(err: Exception) -> str:
+    """Short, URL-free reason for a failed fetch, for logs: 'OSError:http_404', 'OSError:ConnectTimeout', 'ParseError'.
+    The OSErrors raised in this package carry only a status or an exception type name (never a URL)."""
+    import re
+    name = type(err).__name__
+    reason = re.sub(r"[^A-Za-z0-9_]", "", str(err))[:30] if isinstance(err, OSError) else ""
+    return f"{name}:{reason}" if reason else name

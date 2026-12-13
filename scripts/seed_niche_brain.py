@@ -40,9 +40,9 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from newsbot.niches import load_registry, niche_for_id, validate, brain_repo_for  # noqa: E402
+from newsbot.niches import WRITER_PROMPTS, compose_writer_prompt, load_registry, niche_for_id, validate, brain_repo_for  # noqa: E402
 
-TEMPLATE_PROMPTS = ("extract.md", "verify.md", "update.md", "qa_check.md", "write_default.md")
+TEMPLATE_PROMPTS = ("extract.md", "verify.md", "update.md", "qa_check.md", "translate.md") + WRITER_PROMPTS
 
 
 def _read(p: Path) -> str:
@@ -105,15 +105,16 @@ def seed(niche: dict, brain_root: Path, template_root: Path, dry: bool, mode: st
             fb = template_root / "config" / f"sources.{lang}.yaml"
             log.append(f"{_write(dest / 'config' / f'sources.{lang}.yaml', _read_first(fb, src / 'config' / f'sources.{lang}.yaml'), dry)} config/sources.{lang}.yaml (template fallback, VERIFY feeds)")
 
-    # 4. prompts: full template set, then niche writer rules overwrite
-    # write_en.md and write_bn.md (the writer actually reads those names).
-    for name in TEMPLATE_PROMPTS:
-        log.append(f"{_write(dest / 'prompts' / name, _read_first(template_root / 'prompts' / name, src / 'prompts' / name), dry)} prompts/{name}")
+    # 4. prompts: the full proven template set. The niche's writer rules (prompts/write.md) are ADDED to every writer prompt as
+    # secondary notes; they used to REPLACE write_en.md / write_bn.md, which deleted the JSON output format and made every
+    # English and Bengali draft fail with SchemaError.
     write_md = src / "prompts" / "write.md"
-    if write_md.is_file():
-        body = _read(write_md)
-        for name in ("write_en.md", "write_bn.md"):
-            log.append(f"{_write(dest / 'prompts' / name, body, dry)} prompts/{name} (niche writer rules)")
+    overlay = _read(write_md) if write_md.is_file() else ""
+    for name in TEMPLATE_PROMPTS:
+        base = _read_first(template_root / "prompts" / name, src / "prompts" / name)
+        if name in WRITER_PROMPTS and overlay:
+            base = compose_writer_prompt(base, overlay)
+        log.append(f"{_write(dest / 'prompts' / name, base, dry)} prompts/{name}")
 
     # 5. dirs the engine expects (setup_check BRAIN_DIRS + state + rejected).
     for lang in niche["languages"]:
