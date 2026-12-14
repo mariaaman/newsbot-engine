@@ -1,3 +1,4 @@
+# tuned-v3: daily publishing fallback (limits.single_source_fallback_hours): when nothing was published for that long, one trusted source is enough for ONE attributed story. Set the hours to 0 to switch it off. Edit freely: never re-applied.
 # tuned-v2: publishing settings aligned with the main site (6 facts to write, 250 words, no model rewrites, review-level drafts publish, 6000 tokens, lead language en + translations). Edit freely: never re-applied.
 # tuned-v1: scoring aligned with the main site (2 independent sources, score threshold 0.45, breadth_norm 4, 3h velocity window). Edit freely: it is never re-applied.
 # config.yaml — food-recipes — schema: brain-template/config/newsbot.yaml + newsbot/config.py
@@ -38,6 +39,8 @@ site:
   - adult
   - gambling
 limits:
+  single_source_fallback_hours: 20
+  single_source_threshold: 0.3
   max_new_per_day: 24
   max_updates_per_story_per_day: 3
   min_hours_between_updates: 2

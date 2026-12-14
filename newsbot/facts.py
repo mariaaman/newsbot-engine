@@ -34,12 +34,13 @@ def _extract_one(llm, brain, source, per_source: int):
 from newsbot.diag import DIAG  # noqa: E402
 
 
-def gather_facts(cluster: Cluster, cfg, brain, llm, fetcher: Fetcher, version: int = 1) -> tuple[FactSheet | None, str]:
+def gather_facts(cluster: Cluster, cfg, brain, llm, fetcher: Fetcher, version: int = 1,
+                 min_sources: int = MIN_SOURCES) -> tuple[FactSheet | None, str]:
     """Returns (fact_sheet, status) where status is ok | insufficient_sources | queued_budget | llm_failed."""
     sources = fetch_sources(cluster, cfg, fetcher)
     orgs = len({org_key(s.domain) for s in sources})
-    if orgs < MIN_SOURCES:
-        DIAG.add("facts", why=f"only {orgs} organisation(s) could be fetched, need {MIN_SOURCES}")
+    if orgs < min_sources:
+        DIAG.add("facts", why=f"only {orgs} organisation(s) could be fetched, need {min_sources}")
         return None, "insufficient_sources"
     est = sum(len(s.text) for s in sources) // 2 + 1500 * len(sources)     # rough, conservative
     if not (llm.can_run("extract", est) and llm.can_run("verify", est)):
@@ -59,8 +60,8 @@ def gather_facts(cluster: Cluster, cfg, brain, llm, fetcher: Fetcher, version: i
         if not claims:
             DIAG.add("facts", why=f"no claims extracted ({failed} source(s) failed in the LLM)")
             return None, ("llm_failed" if failed else "insufficient_sources")
-        if len({org_key(s.domain) for s in sources if any(c.source_id == s.id for c in claims)}) < MIN_SOURCES:
-            DIAG.add("facts", why="fewer than two organisations contributed claims")
+        if len({org_key(s.domain) for s in sources if any(c.source_id == s.id for c in claims)}) < min_sources:
+            DIAG.add("facts", why=f"fewer than {min_sources} organisation(s) contributed claims")
             return None, "insufficient_sources"         # the remaining pages cover fewer than two organisations
         fs = build_fact_sheet(llm, brain, cluster.story_id, sources, claims, version)
         fs.source_texts = {s.id: s.text for s in sources}      # in memory only (QA overlap check); not saved

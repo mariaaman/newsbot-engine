@@ -33,15 +33,32 @@ class Decision:
                 "queued": self.queued}
 
 
-def route_for(s: Scored, cfg) -> list[str]:
+def fallback_open(known: dict, cfg, now: datetime) -> bool:
+    """True when the single-source fallback may be used now: it is switched on (limits.single_source_fallback_hours > 0) and nothing
+    has been published for that many hours (or ever). Keeps a low-risk niche publishing every day without lowering the normal rule."""
+    hours = getattr(cfg.limits, "single_source_fallback_hours", 0) or 0
+    if hours <= 0:
+        return False
+    last = None
+    for st in known.values():
+        for v in st.versions.values():
+            if v.get("state", "published") != "published":
+                continue
+            ts = parse_ts(v.get("published_at") or st.last_updated or st.first_seen)
+            if ts is not None and (last is None or ts > last):
+                last = ts
+    return last is None or now - last >= timedelta(hours=hours)
+
+
+def route_for(s: Scored, cfg, relaxed: bool = False) -> list[str]:
     """Which site languages to write. cross_language (default): a story found in ANY language (a Japanese item,
     an Urdu one ...) is written in every site language once enough independent organisations cover it;
     the writers work from the language-neutral fact sheet, not from a translation."""
     lim = cfg.limits
     if getattr(lim, "routing_mode", "same_language") == "cross_language":
         orgs = {org_key(d) for d in s.trusted_domains}
-        return list(cfg.site.languages) if len(orgs) >= lim.routing_min_orgs else []
-    need = lim.routing_min_domains_per_language
+        return list(cfg.site.languages) if len(orgs) >= (1 if relaxed else lim.routing_min_orgs) else []
+    need = 1 if relaxed else lim.routing_min_domains_per_language
     langs = [l for l in cfg.site.languages if len(s.trusted_by_lang.get(l, ())) >= need]
     return langs
 
@@ -83,6 +100,7 @@ def decide(scored: list[Scored], known: dict[str, Story], cfg, now: datetime,
     decisions: list[Decision] = []
     new_count = new_today_count
     new_this_run = 0
+    open_fallback = fallback_open(known, cfg, now)
     for s in diversify(scored, known, cfg):       # score order, adjusted for variety when diversity_penalty > 0
         sid = s.cluster.story_id
         story = known.get(sid)
@@ -117,14 +135,21 @@ def decide(scored: list[Scored], known: dict[str, Story], cfg, now: datetime,
                                         existing + missing))
             continue
         # unknown story -> NEW?
+        relaxed = False
         if len(s.trusted_domains) < lim.min_independent_sources:
-            decisions.append(mk("SKIP", "too_few_trusted_sources"))
-            continue
-        langs = route_for(s, cfg)
+            if open_fallback and s.trusted_domains:
+                relaxed = True                                   # daily fallback: one trusted source, attributed, stricter score
+            else:
+                decisions.append(mk("SKIP", "too_few_trusted_sources"))
+                continue
+        langs = route_for(s, cfg, relaxed)
         if not langs:
             decisions.append(mk("SKIP", "no_language_with_enough_sources"))
             continue
-        if s.score < _threshold(cfg, langs):
+        thr = _threshold(cfg, langs)
+        if relaxed:
+            thr = min(thr, getattr(lim, "single_source_threshold", 0.3))
+        if s.score < thr:
             decisions.append(mk("SKIP", "below_threshold"))
             continue
         if new_count >= lim.max_new_per_day:
@@ -135,5 +160,7 @@ def decide(scored: list[Scored], known: dict[str, Story], cfg, now: datetime,
             continue
         new_count += 1
         new_this_run += 1
-        decisions.append(mk("NEW", "trending_and_verified_breadth", langs))
+        if relaxed:
+            open_fallback = False                                # at most one fallback story per run
+        decisions.append(mk("NEW", "single_source_fallback" if relaxed else "trending_and_verified_breadth", langs))
     return decisions

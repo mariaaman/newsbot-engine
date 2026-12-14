@@ -226,7 +226,10 @@ def gather_story_facts(decisions, scored, cfg, brain: Path, mode: str, llm, arti
         cluster = expand(by_id[d.story_id]) if expand else by_id[d.story_id]       # research: related coverage
         from newsbot.diag import DIAG
         DIAG.story = d.story_id
-        fs, status = gather_facts(cluster, cfg, brain, llm, fetcher)
+        # the daily single-source fallback (gate reason "single_source_fallback"): one trusted organisation is enough to fetch and
+        # extract; its facts stay "reported" (build_fact_sheet still needs two organisations to call anything "confirmed")
+        extra = {"min_sources": 1} if d.reason.startswith("single_source_fallback") else {}
+        fs, status = gather_facts(cluster, cfg, brain, llm, fetcher, **extra)
         need = getattr(getattr(cfg, "research", None), "min_facts_to_write", 0)
         if fs is not None and not dry and len(fs.facts) < need:
             # too thin to fill min_words honestly: the writer would pad with invented names/figures and burn ~6 calls for a

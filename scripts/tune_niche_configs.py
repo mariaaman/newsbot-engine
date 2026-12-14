@@ -62,6 +62,15 @@ def _tune_v1(text: str) -> tuple[str, list[str]]:
 
 
 
+MARKER3 = "# tuned-v3"
+MARKER3_LINE = (f"{MARKER3}: daily publishing fallback (limits.single_source_fallback_hours): when nothing was published for that long, "
+                "one trusted source is enough for ONE attributed story. Set the hours to 0 to switch it off. Edit freely: never re-applied.")
+# low-risk topics only: a wrong detail in a single-source gadget/game/car story is cheap; money, health, visa/job rules and
+# sports/celebrity rumours always keep the normal two-organisation rule.
+FALLBACK_NICHES = frozenset({"tech-gadgets", "ai-tools-remote-work", "gaming", "home-smart-diy", "food-recipes", "pets",
+                             "auto-bike-ev"})
+FALLBACK_HOURS = 20
+
 _MIN_WORDS_OLD = {"bn": "450", "en": "500", "es": "500", "fr": "500", "hi": "500"}
 _MIN_WORDS_NEW = {"bn": "220", "en": "250", "es": "250", "fr": "250", "hi": "250"}
 
@@ -111,11 +120,30 @@ def _tune_v2(text: str) -> tuple[str, list[str]]:
     return MARKER2_LINE + "\n" + "\n".join(out), changes
 
 
-def tune_text(text: str) -> tuple[str, list[str]]:
-    """v1 (scoring) then v2 (publishing). Each step runs once per brain (marker line) and changes only old default values."""
+def _tune_v3(text: str, niche_id: str | None) -> tuple[str, list[str]]:
+    if MARKER3 in text or niche_id not in FALLBACK_NICHES:
+        return text, []
+    if re.search(r"^\s+single_source_fallback_hours:", text, re.M):
+        return text, []                                       # already set by hand
+    out, changes = [], []
+    for line in text.split("\n"):
+        out.append(line)
+        if re.match(r"^limits:\s*(#.*)?$", line):
+            out.append(f"  single_source_fallback_hours: {FALLBACK_HOURS}")
+            out.append("  single_source_threshold: 0.3")
+            changes.append(f"single_source_fallback_hours ->{FALLBACK_HOURS}")
+    if not changes:
+        return text, []
+    return MARKER3_LINE + "\n" + "\n".join(out), changes
+
+
+def tune_text(text: str, niche_id: str | None = None) -> tuple[str, list[str]]:
+    """v1 (scoring), v2 (publishing), v3 (daily single-source fallback, low-risk niches only). Each step runs once per brain
+    (marker line) and changes only old default values."""
     t1, c1 = _tune_v1(text)
     t2, c2 = _tune_v2(t1)
-    return t2, c1 + c2
+    t3, c3 = _tune_v3(t2, niche_id)
+    return t3, c1 + c2 + c3
 
 
 def _api(token: str, method: str, url: str, body: dict | None = None):
@@ -132,13 +160,13 @@ def _api(token: str, method: str, url: str, body: dict | None = None):
         return 0, {}
 
 
-def tune_brain(repo: str, token: str, api=_api) -> str:
+def tune_brain(repo: str, token: str, api=_api, niche_id: str | None = None) -> str:
     url = f"https://api.github.com/repos/{repo}/contents/config/newsbot.yaml"
     code, data = api(token, "GET", url)
     if code != 200 or "content" not in data:
         return "skipped"                                   # no brain yet / API trouble: touch nothing
     text = base64.b64decode(data["content"]).decode("utf-8")
-    new, changes = tune_text(text)
+    new, changes = tune_text(text, niche_id)
     if not changes:
         return "ok"
     code, _ = api(token, "PUT", url, {"message": "tune: align scoring and publishing settings with the main site",
@@ -161,7 +189,7 @@ def main() -> int:
         print("GH_REPO_CREATE_TOKEN is not set: cannot tune niche configs")
         return 0
     for n in enabled_niches(registry):
-        print(f"niche {n['id']}: {tune_brain(brain_repo_for(n, registry), token)}")
+        print(f"niche {n['id']}: {tune_brain(brain_repo_for(n, registry), token, niche_id=n['id'])}")
     return 0
 
 

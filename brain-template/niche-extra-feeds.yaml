@@ -1,0 +1,43 @@
+# Extra tier-2 English feeds appended once to the niche brains (scripts/topup_niche_sources.py). More outlets = more stories covered by
+# two independent organisations. URLs are well-known public feeds but NOT all verified from the runners: a dead one only logs
+# "feed failed ... error=OSError:http_NNN" and is ignored; remove it from the brain's config/sources.en.yaml.
+tech-gadgets:
+- {name: CNET News, url: "https://www.cnet.com/rss/news/"}
+- {name: TechRadar, url: "https://www.techradar.com/rss"}
+- {name: Gizmodo, url: "https://gizmodo.com/rss"}
+- {name: MacRumors, url: "https://feeds.macrumors.com/MacRumors-All"}
+- {name: The Register, url: "https://www.theregister.com/headlines.atom"}
+- {name: Android Authority, url: "https://www.androidauthority.com/feed/"}
+- {name: 9to5Mac, url: "https://9to5mac.com/feed/"}
+- {name: Digital Trends, url: "https://www.digitaltrends.com/feed/"}
+- {name: The Guardian Technology, url: "https://www.theguardian.com/technology/rss"}
+- {name: NYT Technology, url: "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"}
+- {name: Tom's Guide, url: "https://www.tomsguide.com/feeds/all"}
+- {name: Android Police, url: "https://www.androidpolice.com/feed/"}
+ai-tools-remote-work:
+- {name: TechCrunch AI, url: "https://techcrunch.com/category/artificial-intelligence/feed/"}
+- {name: The Verge AI, url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"}
+- {name: VentureBeat AI, url: "https://venturebeat.com/category/ai/feed/"}
+- {name: Wired AI, url: "https://www.wired.com/feed/tag/ai/latest/rss"}
+- {name: ZDNet AI, url: "https://www.zdnet.com/topic/artificial-intelligence/rss.xml"}
+- {name: The Guardian Technology, url: "https://www.theguardian.com/technology/rss"}
+- {name: NYT Technology, url: "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"}
+auto-bike-ev:
+- {name: Electrek, url: "https://electrek.co/feed/"}
+- {name: InsideEVs, url: "https://insideevs.com/rss/news/all/"}
+- {name: Autoblog, url: "https://www.autoblog.com/rss.xml"}
+- {name: Car and Driver, url: "https://www.caranddriver.com/rss/all.xml"}
+- {name: Green Car Reports, url: "https://www.greencarreports.com/rss"}
+- {name: Jalopnik, url: "https://jalopnik.com/rss"}
+- {name: Motor1, url: "https://www.motor1.com/rss/articles/all/"}
+gaming:
+- {name: IGN, url: "https://feeds.ign.com/ign/all"}
+- {name: GameSpot, url: "https://www.gamespot.com/feeds/news/"}
+- {name: Polygon, url: "https://www.polygon.com/rss/index.xml"}
+- {name: Kotaku, url: "https://kotaku.com/rss"}
+- {name: PC Gamer, url: "https://www.pcgamer.com/rss/"}
+- {name: Eurogamer, url: "https://www.eurogamer.net/feed"}
+- {name: Rock Paper Shotgun, url: "https://www.rockpapershotgun.com/feed"}
+home-smart-diy:
+- {name: The Verge Smart Home, url: "https://www.theverge.com/rss/smart-home/index.xml"}
+- {name: CNET Home Tech, url: "https://www.cnet.com/rss/home-tech/"}

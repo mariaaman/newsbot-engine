@@ -65,6 +65,13 @@ jobs:
         env:
           GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
         run: python scripts/repair_niche_prompts.py
+      - name: Top up niche feeds once (more outlets = more two-source stories)
+        # Appends the extra trusted feeds of brain-template/niche-extra-feeds.yaml to each enabled niche brain, once (marker line).
+        # A dead URL only logs a failed feed. Never fails the run.
+        continue-on-error: true
+        env:
+          GH_REPO_CREATE_TOKEN: ${{ secrets.GH_REPO_CREATE_TOKEN }}
+        run: python scripts/topup_niche_sources.py
       - name: Pick enabled niches
         id: pick
         run: |

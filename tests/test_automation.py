@@ -394,3 +394,76 @@ def test_tune_v2_publishing_settings_once_and_keep_hand_edits():
     hand = OLD_FULL.replace("en: 500", "en: 700").replace("min_facts_to_write: 12", "min_facts_to_write: 9")
     out = yaml.safe_load(tune.tune_text(hand)[0])
     assert out["qa"]["min_words"]["en"] == 700 and out["research"]["min_facts_to_write"] == 9              # not the old defaults: kept
+
+
+# ---------------- daily single-source fallback settings + feed top-up ----------------
+
+top = _load("topup_niche_sources")
+
+
+def test_tune_v3_fallback_only_for_low_risk_niches_and_only_once():
+    on, ch = tune.tune_text(OLD_FULL, "tech-gadgets")
+    cfg = yaml.safe_load(on)
+    assert cfg["limits"]["single_source_fallback_hours"] == 20 and cfg["limits"]["single_source_threshold"] == 0.3
+    assert cfg["limits"]["min_independent_sources"] == 2 and "single_source_fallback_hours ->20" in ch
+    assert tune.tune_text(on, "tech-gadgets") == (on, [])                                   # marker: once
+    off = yaml.safe_load(tune.tune_text(OLD_FULL, "finance-money")[0])
+    assert "single_source_fallback_hours" not in off["limits"]                              # money/health/visa/jobs/sports: never
+    for risky in ("finance-money", "health-fitness-wellness", "jobs-education-bd", "travel-visa", "sports-entertainment"):
+        assert risky not in tune.FALLBACK_NICHES
+    hand = OLD_FULL.replace("limits:\n", "limits:\n  single_source_fallback_hours: 0\n")
+    assert yaml.safe_load(tune.tune_text(hand, "tech-gadgets")[0])["limits"]["single_source_fallback_hours"] == 0   # hand choice kept
+
+
+def test_templates_carry_the_fallback_for_low_risk_niches_only():
+    for f in sorted((ROOT / "brain-template" / "niches").glob("*/config/newsbot.yaml")):
+        cfg = yaml.safe_load(f.read_text(encoding="utf-8"))
+        nid = f.parent.parent.name
+        has = cfg["limits"].get("single_source_fallback_hours")
+        assert (has == 20) == (nid in tune.FALLBACK_NICHES), nid
+        assert cfg["limits"]["min_independent_sources"] == 2, nid                           # the normal rule is untouched
+
+
+SRC = "# sources\nfeeds:\n- name: A\n  url: https://a.example/feed\n  tier: 2\n  lang: en\n  kind: rss\n"
+EXTRA = [{"name": "A again", "url": "https://a.example/feed"}, {"name": "B", "url": "https://b.example/rss"}]
+
+
+def test_topup_adds_missing_feeds_once_and_never_duplicates_or_resurrects():
+    new, n = top.append_feeds(SRC, EXTRA)
+    feeds = yaml.safe_load(new)["feeds"]
+    assert n == 1 and [f["url"] for f in feeds] == ["https://a.example/feed", "https://b.example/rss"] and feeds[1]["tier"] == 2
+    assert top.MARKER in new and top.append_feeds(new, EXTRA) == (new, 0)                   # marker: once, a removed feed stays removed
+    assert top.append_feeds(SRC + "extra_key: 1\n", EXTRA) == (SRC + "extra_key: 1\n", 0)   # not a plain feeds file: untouched
+    assert top.append_feeds("feeds: [", EXTRA) == ("feeds: [", 0)                          # unparsable: untouched
+    assert top.append_feeds(SRC, [EXTRA[0]]) == (SRC, 0)
+
+
+def test_topup_brain_puts_once():
+    import base64
+    store = {"text": SRC, "puts": 0}
+
+    def api(token, method, url, body=None):
+        if method == "GET":
+            return 200, {"content": base64.b64encode(store["text"].encode()).decode(), "sha": "s"}
+        store["puts"] += 1
+        store["text"] = base64.b64decode(body["content"]).decode()
+        return 200, {}
+    assert top.topup_brain("o/b", EXTRA, "tok", api) == "added=1" and store["puts"] == 1
+    assert top.topup_brain("o/b", EXTRA, "tok", api) == "ok" and store["puts"] == 1
+    assert top.topup_brain("o/b", EXTRA, "tok", lambda *a, **k: (404, {})) == "skipped"
+
+
+def test_extra_feed_file_is_valid_and_matches_real_niches():
+    extras = top.load_extras()
+    ids = {n["id"] for n in yaml.safe_load((ROOT / "niches.yaml").read_text(encoding="utf-8"))["niches"]}
+    assert extras and set(extras) <= ids
+    for nid, feeds in extras.items():
+        urls = [f["url"] for f in feeds]
+        assert len(urls) == len(set(urls)) and all(u.startswith("https://") and f["name"] for f, u in zip(feeds, urls)), nid
+
+
+def test_hourly_niches_tops_up_feeds_before_picking():
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "hourly-niches.yml").read_text(encoding="utf-8"))
+    steps = wf["jobs"]["select"]["steps"]
+    i = next(i for i, s in enumerate(steps) if "topup_niche_sources.py" in s.get("run", ""))
+    assert i < next(i for i, s in enumerate(steps) if s.get("id") == "pick") and steps[i]["continue-on-error"] is True
