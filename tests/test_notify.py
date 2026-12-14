@@ -112,7 +112,7 @@ def test_run_report_has_an_ok_fail_error_skip_event_for_every_step():
 def test_a_failed_feed_is_a_fail_event_and_dry_run_reports_too():
     _, rep = run_with_report(fail_feed=True)
     f = [e for e in rep.events if e["step"] == "discover" and e["status"] == "fail"]
-    assert f and f[0]["detail"] == "BBC News World: OSError"
+    assert f and f[0]["detail"] == "BBC News World: OSError:down"       # the log now names the reason (status or exception type)
     _, rep = run_with_report(mode="dry-run")
     assert {x["status"] for x in rep.items} == {"dry_run"}
 
